@@ -1,0 +1,165 @@
+(() => {
+  const cfg = window.PRAD_CONFIG;
+  const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const $ = id => document.getElementById(id);
+  let editingId = null;
+  let existingScreenshots = [];
+  const views = { login: $("loginView"), dash: $("dashView") };
+
+  function msg(text, type) {
+    const el = $("msg");
+    if (!text) { el.hidden = true; return; }
+    el.textContent = text;
+    el.className = "admin-msg" + (type ? " " + type : "");
+    el.hidden = false;
+  }
+  function show(view) {
+    views.login.hidden = view !== "login";
+    views.dash.hidden = view !== "dash";
+    $("logoutBtn").hidden = view !== "dash";
+  }
+  async function checkAdmin() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { show("login"); return; }
+    const { data, error } = await db.rpc("is_admin");
+    if (error) { msg("Gagal memeriksa hak admin: " + error.message + " (periksa SQL Supabase).", "err"); show("login"); return; }
+    if (data !== true) {
+      await db.auth.signOut(); msg("Akun ini bukan admin.", "err"); show("login"); return;
+    }
+    $("whoami").textContent = "Masuk sebagai " + session.user.email;
+    show("dash"); loadApps(); loadUpdates();
+  }
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault(); msg(""); $("loginBtn").disabled = true;
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+    $("loginBtn").disabled = false;
+    if (error) { msg("Login gagal: " + error.message, "err"); return; }
+    $("password").value = ""; checkAdmin();
+  });
+  $("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut(); msg("Berhasil keluar.", "ok"); show("login");
+  });
+
+  function renderPreview(urls) {
+    const box = $("screenshotPreview"); box.replaceChildren();
+    urls.forEach(url => { const img = document.createElement("img"); img.src = url; img.alt = "Screenshot aplikasi"; box.append(img); });
+  }
+  $("aScreenshots").addEventListener("change", () => {
+    const files = [...$("aScreenshots").files];
+    const invalid = files.find(f => !["image/jpeg","image/png","image/webp"].includes(f.type) || f.size > 5*1024*1024);
+    if (invalid) { msg("Screenshot harus JPG, PNG, atau WebP dan maksimal 5 MB per gambar.", "err"); $("aScreenshots").value = ""; return; }
+    renderPreview([...existingScreenshots, ...files.map(f => URL.createObjectURL(f))]);
+  });
+
+  async function uploadScreenshots(appId) {
+    const files = [...$("aScreenshots").files];
+    const urls = [...existingScreenshots];
+    for (const file of files) {
+      const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+      const path = `${appId}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+      const { error } = await db.storage.from("app-screenshots").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+      if (error) throw new Error("Upload screenshot gagal: " + error.message);
+      const { data } = db.storage.from("app-screenshots").getPublicUrl(path);
+      urls.push(data.publicUrl);
+    }
+    return urls;
+  }
+
+  async function loadApps() {
+    const { data, error } = await db.from("apps").select("*").order("created_at", { ascending: false });
+    const list = $("appList"); list.replaceChildren();
+    if (error) { msg("Gagal memuat aplikasi: " + error.message, "err"); return; }
+    $("appNames").replaceChildren(...data.map(a => { const o = document.createElement("option"); o.value = a.name; return o; }));
+    if (!data.length) { const p = document.createElement("p"); p.className = "admin-sub"; p.textContent = "Belum ada aplikasi."; list.append(p); return; }
+    data.forEach(app => {
+      const item = document.createElement("div"); item.className = "admin-item";
+      const info = document.createElement("div"); info.className = "admin-info";
+      if (app.screenshots?.[0]) { const im = document.createElement("img"); im.className = "thumb"; im.src = app.screenshots[0]; im.alt = ""; info.append(im); }
+      const text = document.createElement("div");
+      const h = document.createElement("h3"); h.textContent = app.name;
+      const s = document.createElement("small"); s.textContent = `${app.category} · ${app.status} · ${(app.screenshots || []).length} screenshot`;
+      text.append(h, s); info.append(text);
+      const actions = document.createElement("div"); actions.style.cssText = "display:flex;gap:8px;flex-shrink:0";
+      const edit = document.createElement("button"); edit.textContent = "Edit"; edit.className = "edit-btn"; edit.addEventListener("click", () => startEdit(app));
+      const del = document.createElement("button"); del.textContent = "Hapus";
+      del.addEventListener("click", async () => {
+        if (!confirm(`Hapus "${app.name}" dari katalog?`)) return;
+        const { error: err } = await db.from("apps").delete().eq("id", app.id);
+        if (err) msg("Gagal menghapus: " + err.message, "err"); else { msg("Aplikasi dihapus dari katalog. File screenshot di Storage perlu dihapus bila tidak digunakan lagi.", "ok"); loadApps(); }
+      });
+      actions.append(edit, del); item.append(info, actions); list.append(item);
+    });
+  }
+
+  function startEdit(app) {
+    editingId = app.id; existingScreenshots = Array.isArray(app.screenshots) ? [...app.screenshots] : [];
+    $("aName").value = app.name || ""; $("aCategory").value = app.category || "Education";
+    $("aDesc").value = app.description || ""; $("aLongDesc").value = app.long_description || "";
+    $("aFeatures").value = Array.isArray(app.features) ? app.features.join("\n") : "";
+    $("aVersion").value = app.version || ""; $("aSize").value = app.file_size || "";
+    $("aRequirements").value = app.requirements || ""; $("aReleaseDate").value = app.release_date || "";
+    $("aStatus").value = app.status || "Coming Soon"; $("aUrl").value = app.download_url || "";
+    $("aScreenshots").value = ""; renderPreview(existingScreenshots);
+    $("saveBtn").textContent = "Simpan perubahan"; $("cancelBtn").hidden = false;
+    msg("Mengedit: " + app.name + ". Screenshot baru akan ditambahkan ke galeri yang sudah ada.", "ok");
+    $("appForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function resetForm() {
+    editingId = null; existingScreenshots = []; $("appForm").reset();
+    $("saveBtn").textContent = "Tambah aplikasi"; $("cancelBtn").hidden = true; renderPreview([]);
+  }
+  $("cancelBtn").addEventListener("click", () => { resetForm(); msg(""); });
+
+  $("appForm").addEventListener("submit", async e => {
+    e.preventDefault(); msg("");
+    const url = $("aUrl").value.trim();
+    if (url && !/^https:\/\//i.test(url)) { msg("Link unduhan harus diawali https://", "err"); return; }
+    $("saveBtn").disabled = true;
+    try {
+      const wasEditing = !!editingId;
+      const appId = editingId || crypto.randomUUID();
+      const screenshots = await uploadScreenshots(appId);
+      const row = {
+        id: appId,
+        name: $("aName").value.trim(), category: $("aCategory").value,
+        description: $("aDesc").value.trim() || null,
+        long_description: $("aLongDesc").value.trim() || null,
+        features: $("aFeatures").value.split("\n").map(x => x.trim()).filter(Boolean),
+        version: $("aVersion").value.trim() || null,
+        file_size: $("aSize").value.trim() || null,
+        requirements: $("aRequirements").value.trim() || null,
+        release_date: $("aReleaseDate").value || null,
+        screenshots,
+        status: $("aStatus").value, download_url: url || null
+      };
+      const { error } = wasEditing
+        ? await db.from("apps").update(row).eq("id", editingId)
+        : await db.from("apps").insert(row);
+      if (error) throw new Error("Gagal menyimpan: " + error.message);
+      resetForm(); msg(wasEditing ? "Perubahan aplikasi berhasil disimpan." : "Aplikasi berhasil ditambahkan.", "ok"); loadApps();
+    } catch (err) { msg(err.message || "Terjadi kesalahan saat menyimpan.", "err"); }
+    finally { $("saveBtn").disabled = false; }
+  });
+
+  async function loadUpdates() {
+    const { data, error } = await db.from("app_updates").select("*").order("created_at", { ascending: false });
+    const list = $("updList"); list.replaceChildren();
+    if (error) { msg("Gagal memuat pembaruan: " + error.message, "err"); return; }
+    if (!data.length) { const p = document.createElement("p"); p.className = "admin-sub"; p.textContent = "Belum ada pembaruan."; list.append(p); return; }
+    data.forEach(u => {
+      const item = document.createElement("div"); item.className = "admin-item";
+      const info = document.createElement("div"); const h = document.createElement("h3"); h.textContent = u.app_name + (u.version ? " · " + u.version : "");
+      const n = document.createElement("small"); n.style.display = "block"; n.textContent = u.notes || ""; info.append(h, n);
+      const del = document.createElement("button"); del.textContent = "Hapus";
+      del.addEventListener("click", async () => { if (!confirm("Hapus pembaruan ini?")) return; const { error: err } = await db.from("app_updates").delete().eq("id", u.id); if (err) msg("Gagal menghapus: " + err.message, "err"); else { msg("Pembaruan dihapus.", "ok"); loadUpdates(); } });
+      item.append(info, del); list.append(item);
+    });
+  }
+  $("updForm").addEventListener("submit", async e => {
+    e.preventDefault(); msg("");
+    const { error } = await db.from("app_updates").insert({ app_name: $("uApp").value.trim(), version: $("uVer").value.trim() || null, notes: $("uNotes").value.trim() || null });
+    if (error) { msg("Gagal menambah pembaruan: " + error.message, "err"); return; }
+    e.target.reset(); msg("Pembaruan ditambahkan.", "ok"); loadUpdates();
+  });
+  checkAdmin();
+})();
