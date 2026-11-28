@@ -68,3 +68,6 @@ Jalankan `supabase_tutorial_migration.sql` sekali di Supabase SQL Editor. Setela
 
 ## Logo aplikasi
 Jalankan `supabase_icon_migration.sql` sekali. Logo diunggah dari `/admin.html` (kolom Logo aplikasi), otomatis dipotong persegi 256 px dan tampil di kartu serta halaman Detail. Tanpa logo, tampil huruf pertama nama aplikasi.
+
+## Cache
+File CSS/JS dipanggil dengan `?v=20261128` agar browser dan CDN memuat versi terbaru. Setiap kali mengubah file ini, ganti angka `v` di `index.html` dan `admin.html`.
