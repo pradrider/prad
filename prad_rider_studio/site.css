@@ -146,3 +146,8 @@ html{overflow-x:clip}
   .upd-card{flex-direction:column;align-items:flex-start}
 }
 .dl.alt{background:transparent;border-color:var(--line)}
+
+/* Logo aplikasi + galeri screenshot */
+.has-img{background:none !important;box-shadow:none !important;padding:0;overflow:hidden}.has-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.screenshot-gallery img{max-width:none;height:240px}
+@media(max-width:600px){.screenshot-gallery img{height:200px;max-width:none}}

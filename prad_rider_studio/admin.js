@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   let editingId = null;
   let existingScreenshots = [];
+  let existingIcon = "", oldIcon = "", removeIcon = false;
   const views = { login: $("loginView"), dash: $("dashView") };
 
   function msg(text, type) {
@@ -51,6 +52,40 @@
     renderPreview([...existingScreenshots, ...files.map(f => URL.createObjectURL(f))]);
   });
 
+  const ICON_MARK = "/object/public/app-screenshots/";
+  function renderIcon(src) {
+    const box = $("iconPreview"); box.replaceChildren();
+    if (!src) return;
+    const im = document.createElement("img"); im.src = src; im.alt = "Logo aplikasi"; box.append(im);
+    if (existingIcon && src === existingIcon) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = "Hapus logo";
+      b.addEventListener("click", () => { removeIcon = true; existingIcon = ""; $("aIcon").value = ""; renderIcon(""); });
+      box.append(b);
+    }
+  }
+  $("aIcon").addEventListener("change", () => {
+    const f = $("aIcon").files[0];
+    if (!f) { renderIcon(existingIcon); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 10 * 1024 * 1024) { msg("Logo harus JPG, PNG, atau WebP dan maksimal 10 MB.", "err"); $("aIcon").value = ""; return; }
+    renderIcon(URL.createObjectURL(f));
+  });
+  async function iconBlob(file) {
+    const bmp = await createImageBitmap(file), s = Math.min(bmp.width, bmp.height);
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    c.getContext("2d").drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 256, 256);
+    return new Promise(r => c.toBlob(r, "image/png"));
+  }
+  async function uploadIcon(appId) {
+    const f = $("aIcon").files[0];
+    if (!f) return removeIcon ? "" : existingIcon;
+    const blob = await iconBlob(f);
+    if (!blob) throw new Error("Logo tidak dapat diproses.");
+    const path = `${appId}/icon-${Date.now()}.png`;
+    const { error } = await db.storage.from("app-screenshots").upload(path, blob, { cacheControl: "3600", upsert: false, contentType: "image/png" });
+    if (error) throw new Error("Upload logo gagal: " + error.message);
+    return db.storage.from("app-screenshots").getPublicUrl(path).data.publicUrl;
+  }
+
   async function uploadScreenshots(appId) {
     const files = [...$("aScreenshots").files];
     const urls = [...existingScreenshots];
@@ -74,7 +109,7 @@
     data.forEach(app => {
       const item = document.createElement("div"); item.className = "admin-item";
       const info = document.createElement("div"); info.className = "admin-info";
-      if (app.screenshots?.[0]) { const im = document.createElement("img"); im.className = "thumb"; im.src = app.screenshots[0]; im.alt = ""; info.append(im); }
+      if (app.icon_url || app.screenshots?.[0]) { const im = document.createElement("img"); im.className = "thumb"; im.src = app.icon_url || app.screenshots[0]; im.alt = ""; if (app.icon_url) { im.style.height = "48px"; im.style.borderRadius = "12px"; } info.append(im); }
       const text = document.createElement("div");
       const h = document.createElement("h3"); h.textContent = app.name;
       const s = document.createElement("small"); s.textContent = `${app.category} · ${app.status} · ${(app.screenshots || []).length} screenshot`;
@@ -100,12 +135,13 @@
     $("aRequirements").value = app.requirements || ""; $("aReleaseDate").value = app.release_date || "";
     $("aStatus").value = app.status || "Coming Soon"; $("aUrl").value = app.download_url || "";
     $("aScreenshots").value = ""; renderPreview(existingScreenshots);
+    existingIcon = app.icon_url || ""; oldIcon = existingIcon; removeIcon = false; $("aIcon").value = ""; renderIcon(existingIcon);
     $("saveBtn").textContent = "Simpan perubahan"; $("cancelBtn").hidden = false;
     msg("Mengedit: " + app.name + ". Screenshot baru akan ditambahkan ke galeri yang sudah ada.", "ok");
     $("appForm").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function resetForm() {
-    editingId = null; existingScreenshots = []; $("appForm").reset();
+    editingId = null; existingScreenshots = []; existingIcon = ""; oldIcon = ""; removeIcon = false; $("appForm").reset(); renderIcon("");
     $("saveBtn").textContent = "Tambah aplikasi"; $("cancelBtn").hidden = true; renderPreview([]);
   }
   $("cancelBtn").addEventListener("click", () => { resetForm(); msg(""); });
@@ -119,6 +155,7 @@
       const wasEditing = !!editingId;
       const appId = editingId || crypto.randomUUID();
       const screenshots = await uploadScreenshots(appId);
+      const iconUrl = await uploadIcon(appId);
       const row = {
         id: appId,
         name: $("aName").value.trim(), category: $("aCategory").value,
@@ -129,13 +166,14 @@
         file_size: $("aSize").value.trim() || null,
         requirements: $("aRequirements").value.trim() || null,
         release_date: $("aReleaseDate").value || null,
-        screenshots,
+        screenshots, icon_url: iconUrl || null,
         status: $("aStatus").value, download_url: url || null
       };
       const { error } = wasEditing
         ? await db.from("apps").update(row).eq("id", editingId)
         : await db.from("apps").insert(row);
-      if (error) throw new Error("Gagal menyimpan: " + error.message);
+      if (error) throw new Error("Gagal menyimpan: " + error.message + (/icon_url/i.test(error.message) ? " (jalankan SQL supabase_icon_migration.sql di Supabase)" : ""));
+      if (oldIcon && oldIcon !== iconUrl) { const i = oldIcon.indexOf(ICON_MARK); if (i >= 0) await db.storage.from("app-screenshots").remove([decodeURIComponent(oldIcon.slice(i + ICON_MARK.length))]); }
       resetForm(); msg(wasEditing ? "Perubahan aplikasi berhasil disimpan." : "Aplikasi berhasil ditambahkan.", "ok"); loadApps();
     } catch (err) { msg(err.message || "Terjadi kesalahan saat menyimpan.", "err"); }
     finally { $("saveBtn").disabled = false; }

@@ -30,12 +30,18 @@
   let apps = [], all = false, cat = "All";
   const norm = c => ({ Study: "Education", Tools: "Utilities" })[c] || c;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  function iconEl(app, cls) {
+    const u = safeUrl(app.icon_url);
+    if (!u) return el("div", cls, (app.name || "?").trim().charAt(0).toUpperCase());
+    const d = el("div", cls + " has-img"), im = document.createElement("img");
+    im.src = u; im.alt = ""; im.loading = "lazy"; d.append(im); return d;
+  }
   function safeUrl(value) { return /^https:\/\//i.test(value || "") ? value : ""; }
 
   function openDetail(app) {
     detailContent.replaceChildren();
     const head = el("div", "detail-head");
-    head.append(el("div", "detail-app-icon", (app.name || "?").trim().charAt(0).toUpperCase()));
+    head.append(iconEl(app, "detail-app-icon"));
     const titleWrap = el("div");
     titleWrap.append(el("h2", "", app.name || "Aplikasi"), el("div", "detail-meta"));
     const meta = titleWrap.querySelector(".detail-meta");
@@ -95,7 +101,7 @@
     (all || filtering ? list : list.slice(0, 4)).forEach(a => {
       const c = el("article", "card");
       const url = safeUrl(a.download_url), canDownload = a.status !== "Coming Soon" && url;
-      const icon = el("div", "app-ic", (a.name || "?").trim().charAt(0).toUpperCase());
+      const icon = iconEl(a, "app-ic");
       c.append(icon, el("span", "category", norm(a.category || "").toUpperCase()), el("h3", "", a.name), el("p", "", a.description || a.long_description || ""));
       const actions = el("div", "card-actions");
       const detail = el("button", "detail-btn", "Detail aplikasi"); detail.type = "button"; detail.addEventListener("click", () => openDetail(a)); actions.append(detail);

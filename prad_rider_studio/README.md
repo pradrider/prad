@@ -65,3 +65,6 @@ Catatan:
 
 ## Menu Tutorial
 Jalankan `supabase_tutorial_migration.sql` sekali di Supabase SQL Editor. Setelah itu tutorial (PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP, gambar, atau tautan) diunggah dari `/admin.html` bagian Tutorial dan tampil di menu Tutorial pada website.
+
+## Logo aplikasi
+Jalankan `supabase_icon_migration.sql` sekali. Logo diunggah dari `/admin.html` (kolom Logo aplikasi), otomatis dipotong persegi 256 px dan tampil di kartu serta halaman Detail. Tanpa logo, tampil huruf pertama nama aplikasi.
