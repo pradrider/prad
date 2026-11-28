@@ -67,7 +67,10 @@ Catatan:
 Jalankan `supabase_tutorial_migration.sql` sekali di Supabase SQL Editor. Setelah itu tutorial (PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP, gambar, atau tautan) diunggah dari `/admin.html` bagian Tutorial dan tampil di menu Tutorial pada website.
 
 ## Logo aplikasi
-Jalankan `supabase_icon_migration.sql` sekali. Logo diunggah dari `/admin.html` (kolom Logo aplikasi), otomatis dipotong persegi 256 px dan tampil di kartu serta halaman Detail. Tanpa logo, tampil huruf pertama nama aplikasi.
+Jalankan `supabase_icon_migration.sql` sekali. Logo diunggah dari `/admin.html` (kolom Logo aplikasi), tampil utuh (tidak dipotong) di kanvas persegi 256 px dan tampil di kartu serta halaman Detail. Tanpa logo, tampil huruf pertama nama aplikasi.
 
 ## Cache
-File CSS/JS dipanggil dengan `?v=20261128` agar browser dan CDN memuat versi terbaru. Setiap kali mengubah file ini, ganti angka `v` di `index.html` dan `admin.html`.
+File CSS/JS dipanggil dengan `?v=70` agar browser dan CDN memuat versi terbaru. Setiap kali mengubah file ini, ganti angka `v` di `index.html` dan `admin.html`.
+
+## Isi tutorial tampil di halaman
+PDF (pdf.js), Word .docx (mammoth), TXT, dan gambar ditampilkan langsung di menu Tutorial. Library ada di folder `vendor/` (jangan dihapus). 3 halaman PDF pertama tampil dulu, sisanya lewat tombol "Tampilkan semua halaman".

@@ -137,37 +137,113 @@
       }).catch(() => {});
   }
 
-  // ===== Tutorial (tabel "tutorials") =====
-  const tutGrid = $("#tutGrid"), tutSearch = $("#tutSearch");
-  let tuts = [];
+  // ===== Tutorial (tabel "tutorials"): isi file tampil langsung di halaman =====
+  const tutGrid = $("#tutGrid"), tutSearch = $("#tutSearch"), VER = "70";
+  let tutBlocks = [];
   const TYPES = { pdf: ["PDF", "#e5484d"], doc: ["DOC", "#2b6cd8"], docx: ["DOC", "#2b6cd8"], xls: ["XLS", "#1f9d63"], xlsx: ["XLS", "#1f9d63"], csv: ["CSV", "#1f9d63"], ppt: ["PPT", "#e8772e"], pptx: ["PPT", "#e8772e"], zip: ["ZIP", "#7a8699"], txt: ["TXT", "#7a8699"], png: ["IMG", "#8b5cf6"], jpg: ["IMG", "#8b5cf6"], jpeg: ["IMG", "#8b5cf6"], webp: ["IMG", "#8b5cf6"] };
   const fmtSize = n => !n ? "" : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
-  function renderTuts() {
-    tutGrid.replaceChildren();
-    const q = tutSearch.value.trim().toLowerCase();
-    const list = tuts.filter(t => !q || ((t.title || "") + " " + (t.description || "") + " " + (t.app_name || "")).toLowerCase().includes(q));
-    if (!list.length) { tutGrid.append(el("p", "empty", tuts.length ? "Tidak ada tutorial yang cocok dengan pencarian." : "Belum ada tutorial.")); return; }
-    list.forEach(t => {
-      const c = el("article", "tut"), top = el("div", "tut-top");
-      const ty = t.file_url ? (TYPES[(t.file_ext || "").toLowerCase()] || ["FILE", "#7a8699"]) : ["LINK", "#0ea5e9"];
-      const badge = el("div", "tut-badge", ty[0]); badge.style.background = ty[1];
-      top.append(badge, el("h3", "", t.title));
-      c.append(top);
-      if (t.app_name) c.append(el("span", "chip", t.app_name));
-      c.append(el("p", "", t.description || ""));
-      const meta = [fmtSize(t.file_size), t.created_at ? new Date(t.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
-      if (meta) c.append(el("div", "tut-meta", meta));
-      const acts = el("div", "tut-acts"), f = safeUrl(t.file_url), l = safeUrl(t.link_url);
-      if (f) { const a = el("a", "dl", (t.file_ext || "").toLowerCase() === "pdf" ? "Baca PDF" : "Unduh"); a.href = f; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
-      if (l) { const a = el("a", "dl alt", "Buka tautan"); a.href = l; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
-      c.append(acts); tutGrid.append(c);
-    });
+  const libs = {};
+  const loadScript = src => libs[src] || (libs[src] = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("gagal memuat " + src)); document.head.append(s); }));
+
+  async function drawPage(pdf, holder) {
+    const page = await pdf.getPage(+holder.dataset.n), base = page.getViewport({ scale: 1 });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = holder.clientWidth || 700;
+    const vp = page.getViewport({ scale: (w / base.width) * dpr });
+    const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    holder.style.aspectRatio = ""; holder.replaceChildren(c);
   }
-  tutSearch.addEventListener("input", renderTuts);
+  async function showPdf(url, box) {
+    await loadScript("vendor/pdf.min.js?v=" + VER);
+    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js?v=" + VER;
+    const pdf = await lib.getDocument({ url, disableRange: true, disableStream: true }).promise;
+    const vp0 = (await pdf.getPage(1)).getViewport({ scale: 1 }), PREVIEW = 3, wrap = el("div", "pdf-pages"), pages = [];
+    const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { obs.unobserve(e.target); drawPage(pdf, e.target).catch(() => {}); } }), { rootMargin: "400px 0px" });
+    box.replaceChildren(wrap);
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const p = el("div", "pdf-page"); p.dataset.n = n; p.style.aspectRatio = vp0.width + " / " + vp0.height;
+      if (n > PREVIEW) p.hidden = true; wrap.append(p); pages.push(p); if (n <= PREVIEW) obs.observe(p);
+    }
+    if (pdf.numPages > PREVIEW) {
+      const b = el("button", "btn ghost tut-more", "Tampilkan semua halaman (" + pdf.numPages + ")"); b.type = "button";
+      b.addEventListener("click", () => { pages.forEach(p => { p.hidden = false; obs.observe(p); }); b.remove(); });
+      box.append(b);
+    }
+  }
+  function cleanHtml(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const ok = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "LI", "STRONG", "EM", "B", "I", "U", "BR", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "IMG", "A", "SUP", "SUB", "BLOCKQUOTE", "SPAN"]);
+    (function walk(n) {
+      [...n.children].forEach(c => {
+        if (!ok.has(c.tagName)) { c.remove(); return; }
+        [...c.attributes].forEach(a => {
+          const k = a.name.toLowerCase(), t = c.tagName;
+          const keep = (t === "A" && k === "href" && /^https?:/i.test(a.value)) || (t === "IMG" && ((k === "src" && /^data:image\/(png|jpe?g|gif|webp);/i.test(a.value)) || k === "alt")) || ((t === "TD" || t === "TH") && (k === "colspan" || k === "rowspan"));
+          if (!keep) c.removeAttribute(a.name);
+        });
+        if (c.tagName === "A") { c.target = "_blank"; c.rel = "noopener"; }
+        walk(c);
+      });
+    })(doc.body);
+    return doc.body;
+  }
+  async function showDocx(url, box) {
+    await loadScript("vendor/mammoth.browser.min.js?v=" + VER);
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    const out = await window.mammoth.convertToHtml({ arrayBuffer: await r.arrayBuffer() });
+    const d = el("div", "doc-view"); d.append(...cleanHtml(out.value).childNodes); box.replaceChildren(d);
+  }
+  async function showText(url, box) {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    box.replaceChildren(el("pre", "tut-text", (await r.text()).slice(0, 30000)));
+  }
+  async function showImage(url, box) {
+    const im = document.createElement("img"); im.className = "tut-img"; im.src = url; im.alt = "Gambar tutorial"; im.loading = "lazy"; box.replaceChildren(im);
+  }
+  const PREVIEWS = { pdf: showPdf, docx: showDocx, txt: showText, png: showImage, jpg: showImage, jpeg: showImage, webp: showImage };
+
+  function buildTut(t) {
+    const c = el("article", "tut"), top = el("div", "tut-top"), head = el("div");
+    const ext = (t.file_ext || "").toLowerCase(), f = safeUrl(t.file_url), l = safeUrl(t.link_url);
+    const ty = f ? (TYPES[ext] || ["FILE", "#7a8699"]) : ["LINK", "#0ea5e9"];
+    const badge = el("div", "tut-badge", ty[0]); badge.style.background = ty[1];
+    head.append(el("h3", "", t.title)); if (t.app_name) head.append(el("span", "chip", t.app_name));
+    top.append(badge, head); c.append(top);
+    if (t.description) c.append(el("p", "tut-desc", t.description));
+    const meta = [fmtSize(t.file_size), t.created_at ? new Date(t.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
+    if (meta) c.append(el("div", "tut-meta", meta));
+    const acts = el("div", "tut-acts");
+    if (f) { const a = el("a", "dl", "Unduh file"); a.href = f; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+    if (l) { const a = el("a", "dl alt", "Buka tautan"); a.href = l; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+    c.append(acts);
+    const preview = f && PREVIEWS[ext];
+    if (f) {
+      const view = el("div", "tut-view"); c.append(view);
+      if (preview) {
+        view.append(el("p", "tut-loading", "Memuat isi tutorial…"));
+        const io2 = new IntersectionObserver(es => {
+          if (!es[0].isIntersecting) return; io2.disconnect();
+          preview(f, view).catch(() => view.replaceChildren(el("p", "tut-loading", "Isi tutorial tidak dapat ditampilkan di halaman. Gunakan tombol Unduh file.")));
+        }, { rootMargin: "300px 0px" });
+        io2.observe(c);
+      } else view.append(el("p", "tut-loading", "Pratinjau tidak tersedia untuk jenis file ini. Gunakan tombol Unduh file."));
+    }
+    c._q = ((t.title || "") + " " + (t.description || "") + " " + (t.app_name || "")).toLowerCase();
+    return c;
+  }
+  function filterTuts() {
+    const q = tutSearch.value.trim().toLowerCase(); let shown = 0;
+    tutBlocks.forEach(b => { b.hidden = !!q && !b._q.includes(q); if (!b.hidden) shown++; });
+    let msg = tutGrid.querySelector(".empty");
+    if (!msg) { msg = el("p", "empty"); tutGrid.append(msg); }
+    msg.textContent = shown ? "" : (tutBlocks.length ? "Tidak ada tutorial yang cocok dengan pencarian." : "Belum ada tutorial.");
+    msg.hidden = !!shown;
+  }
+  tutSearch.addEventListener("input", filterTuts);
   if (cfg.SUPABASE_URL) {
     fetch(cfg.SUPABASE_URL + "/rest/v1/tutorials?select=*&order=created_at.desc", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
       .then(r => { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(d => { tuts = Array.isArray(d) ? d : []; renderTuts(); })
+      .then(d => { tutGrid.replaceChildren(); tutBlocks = (Array.isArray(d) ? d : []).map(buildTut); tutGrid.append(...tutBlocks); filterTuts(); })
       .catch(() => { tutGrid.replaceChildren(el("p", "empty", "Tutorial belum dapat dimuat. Coba muat ulang halaman.")); });
-  } else renderTuts();
+  } else filterTuts();
 })();

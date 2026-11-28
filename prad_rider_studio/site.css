@@ -151,3 +151,24 @@ html{overflow-x:clip}
 .has-img{background:none !important;box-shadow:none !important;padding:0;overflow:hidden}.has-img img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .screenshot-gallery img{max-width:none;height:240px}
 @media(max-width:600px){.screenshot-gallery img{height:200px;max-width:none}}
+
+/* Logo aplikasi: tampil utuh, tidak memenuhi seluruh kotak */
+.has-img{background:rgba(255,255,255,.08) !important;border:1px solid var(--line)}
+.has-img img{object-fit:contain !important;padding:10px}
+.detail-app-icon.has-img img{padding:8px}
+
+/* Tutorial: isi file tampil langsung */
+.tuts{grid-template-columns:1fr;max-width:900px;margin-inline:auto;gap:22px}
+.tut{padding:22px}.tut .tut-desc,.tut .tut-loading{display:block;-webkit-line-clamp:unset;overflow:visible;flex:none}
+.tut-top h3{margin:0 0 6px}.tut-top .chip{display:inline-block}
+.tut-loading{color:var(--muted);font-size:13px;margin:6px 0}
+.tut-view{margin-top:8px}.pdf-pages{display:grid;gap:14px}
+.pdf-page{background:#fff;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35);overflow:hidden}.pdf-page[hidden]{display:none}
+.pdf-page canvas{display:block;width:100%;height:auto}
+.tut-more{margin:16px auto 0;display:flex}
+.doc-view{background:#fff;color:#14213d;border-radius:10px;padding:24px;line-height:1.75;font-size:14px;overflow-x:auto;overflow-wrap:anywhere}
+.doc-view h1,.doc-view h2,.doc-view h3{line-height:1.3;margin:1.2em 0 .5em}.doc-view h1{font-size:24px}.doc-view h2{font-size:20px}.doc-view h3{font-size:17px}
+.doc-view p{margin:.6em 0}.doc-view img{max-width:100%;height:auto}.doc-view a{color:#0f62dc}
+.doc-view table{border-collapse:collapse;width:100%}.doc-view td,.doc-view th{border:1px solid #cbd5e1;padding:6px 10px;vertical-align:top}
+.tut-img{max-width:100%;height:auto;border-radius:10px;display:block}
+.tut-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;font-size:13px;line-height:1.7;margin:0}

@@ -34,3 +34,4 @@ button.btn-primary{background:#5da7ff}
 .icon-prev{display:flex;align-items:center;gap:12px;margin-top:10px}.icon-prev:empty{display:none}
 .icon-prev img{width:72px;height:72px;object-fit:cover;border-radius:18px;border:1px solid var(--line);background:#0a1829}
 .icon-prev button{border:1px solid #7a3444;background:transparent;color:#ffb3c1;border-radius:6px;padding:8px 12px;font-size:11px;cursor:pointer}
+.icon-prev img{object-fit:contain;padding:6px}

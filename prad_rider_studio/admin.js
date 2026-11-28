@@ -70,9 +70,11 @@
     renderIcon(URL.createObjectURL(f));
   });
   async function iconBlob(file) {
-    const bmp = await createImageBitmap(file), s = Math.min(bmp.width, bmp.height);
+    // Seluruh gambar dimuat utuh (tidak dipotong), diletakkan di tengah kanvas persegi transparan.
+    const bmp = await createImageBitmap(file), k = Math.min(256 / bmp.width, 256 / bmp.height);
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
     const c = document.createElement("canvas"); c.width = c.height = 256;
-    c.getContext("2d").drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 256, 256);
+    c.getContext("2d").drawImage(bmp, (256 - w) / 2, (256 - h) / 2, w, h);
     return new Promise(r => c.toBlob(r, "image/png"));
   }
   async function uploadIcon(appId) {
@@ -109,7 +111,7 @@
     data.forEach(app => {
       const item = document.createElement("div"); item.className = "admin-item";
       const info = document.createElement("div"); info.className = "admin-info";
-      if (app.icon_url || app.screenshots?.[0]) { const im = document.createElement("img"); im.className = "thumb"; im.src = app.icon_url || app.screenshots[0]; im.alt = ""; if (app.icon_url) { im.style.height = "48px"; im.style.borderRadius = "12px"; } info.append(im); }
+      if (app.icon_url || app.screenshots?.[0]) { const im = document.createElement("img"); im.className = "thumb"; im.src = app.icon_url || app.screenshots[0]; im.alt = ""; if (app.icon_url) { im.style.height = "48px"; im.style.width = "48px"; im.style.objectFit = "contain"; im.style.borderRadius = "12px"; } info.append(im); }
       const text = document.createElement("div");
       const h = document.createElement("h3"); h.textContent = app.name;
       const s = document.createElement("small"); s.textContent = `${app.category} · ${app.status} · ${(app.screenshots || []).length} screenshot`;
@@ -201,7 +203,7 @@
   });
   // ===== Tutorial =====
   const TUT_MIME = { pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", txt: "text/plain", csv: "text/csv", zip: "application/zip", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
-  const TUT_HELP = "PDF, Word (.doc/.docx), Excel, PowerPoint, TXT, CSV, ZIP, atau gambar. Maksimal 25 MB.";
+  const TUT_HELP = "PDF, Word (.docx), TXT, dan gambar tampil langsung di halaman. Jenis lain (.doc, Excel, PowerPoint, CSV, ZIP) hanya bisa diunduh. Maksimal 25 MB.";
   let tutEditing = null;
   $("tFileInfo").textContent = TUT_HELP;
   function tutReset() { tutEditing = null; $("tutForm").reset(); $("tSave").textContent = "Tambah tutorial"; $("tCancel").hidden = true; $("tFileInfo").textContent = TUT_HELP; }
