@@ -27,7 +27,7 @@
       await db.auth.signOut(); msg("Akun ini bukan admin.", "err"); show("login"); return;
     }
     $("whoami").textContent = "Masuk sebagai " + session.user.email;
-    show("dash"); loadApps(); loadUpdates();
+    show("dash"); loadApps(); loadUpdates(); loadTutorials();
   }
   $("loginForm").addEventListener("submit", async e => {
     e.preventDefault(); msg(""); $("loginBtn").disabled = true;
@@ -160,6 +160,68 @@
     const { error } = await db.from("app_updates").insert({ app_name: $("uApp").value.trim(), version: $("uVer").value.trim() || null, notes: $("uNotes").value.trim() || null });
     if (error) { msg("Gagal menambah pembaruan: " + error.message, "err"); return; }
     e.target.reset(); msg("Pembaruan ditambahkan.", "ok"); loadUpdates();
+  });
+  // ===== Tutorial =====
+  const TUT_MIME = { pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", txt: "text/plain", csv: "text/csv", zip: "application/zip", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+  const TUT_HELP = "PDF, Word (.doc/.docx), Excel, PowerPoint, TXT, CSV, ZIP, atau gambar. Maksimal 25 MB.";
+  let tutEditing = null;
+  $("tFileInfo").textContent = TUT_HELP;
+  function tutReset() { tutEditing = null; $("tutForm").reset(); $("tSave").textContent = "Tambah tutorial"; $("tCancel").hidden = true; $("tFileInfo").textContent = TUT_HELP; }
+  $("tCancel").addEventListener("click", () => { tutReset(); msg(""); });
+  async function loadTutorials() {
+    const { data, error } = await db.from("tutorials").select("*").order("created_at", { ascending: false });
+    const list = $("tutList"); list.replaceChildren();
+    if (error) { msg("Gagal memuat tutorial: " + error.message + " (sudah menjalankan SQL tutorial?)", "err"); return; }
+    if (!data.length) { const p = document.createElement("p"); p.className = "admin-sub"; p.textContent = "Belum ada tutorial."; list.append(p); return; }
+    data.forEach(t => {
+      const item = document.createElement("div"); item.className = "admin-item";
+      const info = document.createElement("div");
+      const h = document.createElement("h3"); h.textContent = t.title;
+      const s = document.createElement("small"); s.style.display = "block";
+      s.textContent = [t.file_name || (t.link_url ? "Tautan" : ""), t.app_name].filter(Boolean).join(" · ");
+      info.append(h, s);
+      const acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;flex-shrink:0";
+      const edit = document.createElement("button"); edit.textContent = "Edit"; edit.className = "edit-btn";
+      edit.addEventListener("click", () => {
+        tutEditing = t; $("tTitle").value = t.title || ""; $("tApp").value = t.app_name || ""; $("tLink").value = t.link_url || ""; $("tDesc").value = t.description || ""; $("tFile").value = "";
+        $("tFileInfo").textContent = t.file_name ? `File saat ini: ${t.file_name}. Pilih file baru hanya jika ingin menggantinya.` : TUT_HELP;
+        $("tSave").textContent = "Simpan perubahan"; $("tCancel").hidden = false;
+        msg("Mengedit: " + t.title, "ok"); $("tutForm").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      const del = document.createElement("button"); del.textContent = "Hapus";
+      del.addEventListener("click", async () => {
+        if (!confirm(`Hapus tutorial "${t.title}"?`)) return;
+        const { error: err } = await db.from("tutorials").delete().eq("id", t.id);
+        if (err) { msg("Gagal menghapus: " + err.message, "err"); return; }
+        if (t.file_path) await db.storage.from("tutorials").remove([t.file_path]);
+        msg("Tutorial dihapus.", "ok"); loadTutorials();
+      });
+      acts.append(edit, del); item.append(info, acts); list.append(item);
+    });
+  }
+  $("tutForm").addEventListener("submit", async e => {
+    e.preventDefault(); msg("");
+    const file = $("tFile").files[0], link = $("tLink").value.trim();
+    if (link && !/^https:\/\//i.test(link)) { msg("Tautan harus diawali https://", "err"); return; }
+    if (!file && !link && !(tutEditing && tutEditing.file_url)) { msg("Isi file tutorial atau tautan eksternal.", "err"); return; }
+    let fi = null;
+    $("tSave").disabled = true;
+    if (file) {
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!TUT_MIME[ext]) { $("tSave").disabled = false; msg("Jenis file ." + ext + " tidak didukung. Gunakan PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP, atau gambar.", "err"); return; }
+      if (file.size > 25 * 1024 * 1024) { $("tSave").disabled = false; msg("Ukuran file maksimal 25 MB.", "err"); return; }
+      msg("Mengunggah file…", "ok");
+      const path = `${crypto.randomUUID()}/${file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}`;
+      const { error: ue } = await db.storage.from("tutorials").upload(path, file, { contentType: TUT_MIME[ext], cacheControl: "3600" });
+      if (ue) { $("tSave").disabled = false; msg("Gagal mengunggah file: " + ue.message + " (sudah menjalankan SQL tutorial?)", "err"); return; }
+      fi = { file_path: path, file_url: db.storage.from("tutorials").getPublicUrl(path).data.publicUrl, file_name: file.name, file_ext: ext, file_size: file.size };
+    }
+    const row = { title: $("tTitle").value.trim(), app_name: $("tApp").value.trim() || null, description: $("tDesc").value.trim() || null, link_url: link || null, ...(fi || {}) };
+    const { error } = tutEditing ? await db.from("tutorials").update(row).eq("id", tutEditing.id) : await db.from("tutorials").insert(row);
+    $("tSave").disabled = false;
+    if (error) { if (fi) await db.storage.from("tutorials").remove([fi.file_path]); msg("Gagal menyimpan tutorial: " + error.message, "err"); return; }
+    if (fi && tutEditing && tutEditing.file_path) await db.storage.from("tutorials").remove([tutEditing.file_path]);
+    const was = !!tutEditing; tutReset(); msg(was ? "Tutorial diperbarui." : "Tutorial ditambahkan.", "ok"); loadTutorials();
   });
   checkAdmin();
 })();

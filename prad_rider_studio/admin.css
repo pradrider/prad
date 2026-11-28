@@ -30,3 +30,4 @@ button.btn-primary{background:#5da7ff}
 .screenshot-preview img{width:86px;height:130px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .admin-item .thumb{width:48px;height:64px;object-fit:cover;border-radius:6px;margin-right:10px}
 .admin-item .admin-info{display:flex;align-items:center;min-width:0}
+.admin-form [hidden],.admin-main [hidden]{display:none !important}

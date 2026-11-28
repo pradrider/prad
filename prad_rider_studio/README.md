@@ -62,3 +62,6 @@ Catatan:
 - Screenshot baru saat edit akan ditambahkan ke screenshot yang sudah tersimpan.
 - Menghapus data aplikasi dari dashboard belum otomatis menghapus file gambar dari Storage; file yang tidak dipakai dapat dibersihkan manual dari Storage.
 - Ukuran maksimal gambar adalah 5 MB per file. Sebaiknya gunakan gambar yang sudah dikompres agar halaman tetap cepat.
+
+## Menu Tutorial
+Jalankan `supabase_tutorial_migration.sql` sekali di Supabase SQL Editor. Setelah itu tutorial (PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP, gambar, atau tautan) diunggah dari `/admin.html` bagian Tutorial dan tampil di menu Tutorial pada website.

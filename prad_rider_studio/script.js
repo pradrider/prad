@@ -130,4 +130,38 @@
         }));
       }).catch(() => {});
   }
+
+  // ===== Tutorial (tabel "tutorials") =====
+  const tutGrid = $("#tutGrid"), tutSearch = $("#tutSearch");
+  let tuts = [];
+  const TYPES = { pdf: ["PDF", "#e5484d"], doc: ["DOC", "#2b6cd8"], docx: ["DOC", "#2b6cd8"], xls: ["XLS", "#1f9d63"], xlsx: ["XLS", "#1f9d63"], csv: ["CSV", "#1f9d63"], ppt: ["PPT", "#e8772e"], pptx: ["PPT", "#e8772e"], zip: ["ZIP", "#7a8699"], txt: ["TXT", "#7a8699"], png: ["IMG", "#8b5cf6"], jpg: ["IMG", "#8b5cf6"], jpeg: ["IMG", "#8b5cf6"], webp: ["IMG", "#8b5cf6"] };
+  const fmtSize = n => !n ? "" : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  function renderTuts() {
+    tutGrid.replaceChildren();
+    const q = tutSearch.value.trim().toLowerCase();
+    const list = tuts.filter(t => !q || ((t.title || "") + " " + (t.description || "") + " " + (t.app_name || "")).toLowerCase().includes(q));
+    if (!list.length) { tutGrid.append(el("p", "empty", tuts.length ? "Tidak ada tutorial yang cocok dengan pencarian." : "Belum ada tutorial.")); return; }
+    list.forEach(t => {
+      const c = el("article", "tut"), top = el("div", "tut-top");
+      const ty = t.file_url ? (TYPES[(t.file_ext || "").toLowerCase()] || ["FILE", "#7a8699"]) : ["LINK", "#0ea5e9"];
+      const badge = el("div", "tut-badge", ty[0]); badge.style.background = ty[1];
+      top.append(badge, el("h3", "", t.title));
+      c.append(top);
+      if (t.app_name) c.append(el("span", "chip", t.app_name));
+      c.append(el("p", "", t.description || ""));
+      const meta = [fmtSize(t.file_size), t.created_at ? new Date(t.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
+      if (meta) c.append(el("div", "tut-meta", meta));
+      const acts = el("div", "tut-acts"), f = safeUrl(t.file_url), l = safeUrl(t.link_url);
+      if (f) { const a = el("a", "dl", (t.file_ext || "").toLowerCase() === "pdf" ? "Baca PDF" : "Unduh"); a.href = f; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+      if (l) { const a = el("a", "dl alt", "Buka tautan"); a.href = l; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+      c.append(acts); tutGrid.append(c);
+    });
+  }
+  tutSearch.addEventListener("input", renderTuts);
+  if (cfg.SUPABASE_URL) {
+    fetch(cfg.SUPABASE_URL + "/rest/v1/tutorials?select=*&order=created_at.desc", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
+      .then(r => { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(d => { tuts = Array.isArray(d) ? d : []; renderTuts(); })
+      .catch(() => { tutGrid.replaceChildren(el("p", "empty", "Tutorial belum dapat dimuat. Coba muat ulang halaman.")); });
+  } else renderTuts();
 })();

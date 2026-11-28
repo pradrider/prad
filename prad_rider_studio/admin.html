@@ -76,6 +76,19 @@
         <button class="btn btn-primary full" type="submit">Tambah pembaruan</button>
       </form>
       <div id="updList" class="admin-list"></div>
+
+      <h2 class="admin-title" style="font-size:24px;margin-top:44px">Tutorial</h2>
+      <p class="admin-sub">Tampil di menu Tutorial pada website. Unggah PDF, Word, atau file lain, atau cukup tempel tautan (misalnya video YouTube).</p>
+      <form id="tutForm" class="admin-card admin-form grid2">
+        <label class="full">Judul tutorial<input id="tTitle" required maxlength="120"></label>
+        <label>Aplikasi terkait (opsional)<input id="tApp" list="appNames" maxlength="80"></label>
+        <label>Tautan eksternal (opsional)<input id="tLink" type="url" placeholder="https://"></label>
+        <label class="full">Deskripsi<textarea id="tDesc" rows="3" maxlength="600"></textarea></label>
+        <label class="full">File tutorial<input id="tFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.png,.jpg,.jpeg,.webp"><small class="field-help" id="tFileInfo"></small></label>
+        <button class="btn btn-primary full" type="submit" id="tSave">Tambah tutorial</button>
+        <button class="btn btn-secondary full" type="button" id="tCancel" hidden>Batal edit</button>
+      </form>
+      <div id="tutList" class="admin-list"></div>
     </section>
   </main>
 
