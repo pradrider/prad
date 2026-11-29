@@ -56,7 +56,7 @@
     head.append(titleWrap); detailContent.append(head);
 
     if (Array.isArray(app.screenshots) && app.screenshots.length) {
-      const sec = el("section", "detail-section"); sec.append(el("h3", "", "Tampilan Aplikasi"));
+      const sec = el("section", "detail-section ds-shots"); sec.append(el("h3", "", "Tampilan Aplikasi"));
       const gallery = el("div", "screenshot-gallery");
       app.screenshots.forEach(url => {
         if (!safeUrl(url)) return;
@@ -71,9 +71,9 @@
       if (gallery.children.length) { sec.append(gallery); detailContent.append(sec); }
     }
     const desc = app.long_description || app.description;
-    if (desc) { const sec = el("section", "detail-section"); sec.append(el("h3", "", "Tentang Aplikasi"), el("div", "detail-description", desc)); detailContent.append(sec); }
+    if (desc) { const sec = el("section", "detail-section ds-desc"); sec.append(el("h3", "", "Tentang Aplikasi"), el("div", "detail-description", desc)); detailContent.append(sec); }
     if (Array.isArray(app.features) && app.features.length) {
-      const sec = el("section", "detail-section"); sec.append(el("h3", "", "Fitur Unggulan"));
+      const sec = el("section", "detail-section ds-feat"); sec.append(el("h3", "", "Fitur Unggulan"));
       const ul = el("ul", "detail-features"); app.features.forEach(f => ul.append(el("li", "", f))); sec.append(ul); detailContent.append(sec);
     }
     const specs = [
@@ -81,7 +81,7 @@
       ["Tanggal rilis", app.release_date ? new Date(app.release_date + "T00:00:00").toLocaleDateString("id-ID", {day:"numeric",month:"long",year:"numeric"}) : ""]
     ].filter(x => x[1]);
     if (specs.length) {
-      const sec = el("section", "detail-section"); sec.append(el("h3", "", "Informasi Aplikasi"));
+      const sec = el("section", "detail-section ds-specs"); sec.append(el("h3", "", "Informasi Aplikasi"));
       const box = el("div", "detail-specs"); specs.forEach(([k,v]) => { const item=el("div","detail-spec"); item.append(el("small","",k),el("b","",v)); box.append(item); });
       sec.append(box); detailContent.append(sec);
     }
@@ -90,7 +90,7 @@
     if (download && app.status !== "Coming Soon") {
       const a = el("a", "dl"); a.href = download; a.target = "_blank"; a.rel = "noopener"; a.append(el("span","","↓"), document.createTextNode(" Download APK")); actions.append(a);
     } else actions.append(el("span", "dl off", "Download belum tersedia"));
-    detailContent.append(actions);
+    titleWrap.append(actions);
     modal.hidden = false; document.body.style.overflow = "hidden";
     $("#detailClose").focus();
   }
@@ -109,9 +109,11 @@
       const c = el("article", "card");
       const url = safeUrl(a.download_url), canDownload = a.status !== "Coming Soon" && url;
       const icon = iconEl(a, "app-ic");
-      c.append(icon, el("span", "category", norm(a.category || "").toUpperCase()), el("h3", "", a.name), el("p", "", a.description || a.long_description || ""));
+      const metaTxt = [a.file_size, a.version ? (/^v/i.test(a.version) ? a.version : "v" + a.version) : "", a.requirements].filter(Boolean).join(" · ");
+      c.append(icon, el("h3", "", a.name), el("p", "", a.description || a.long_description || ""), el("span", "category", norm(a.category || "")));
+      if (metaTxt) c.append(el("div", "card-meta", metaTxt));
       const actions = el("div", "card-actions");
-      const detail = el("button", "detail-btn", "Detail aplikasi"); detail.type = "button"; detail.addEventListener("click", () => openDetail(a)); actions.append(detail);
+      const detail = el("button", "detail-btn", "Lihat Detail"); detail.type = "button"; detail.addEventListener("click", () => openDetail(a)); actions.append(detail);
       if (canDownload) { const b = el("a", "dl", "Download"); b.href = url; b.target="_blank"; b.rel="noopener"; actions.append(b); }
       c.append(actions); grid.append(c);
     });
