@@ -70,6 +70,7 @@ h2 .dot{color:var(--bright)}.hl{color:var(--bright)}.muted{color:var(--muted)}
 .search input{background:none;border:0;outline:0;color:var(--text);font:500 13px Montserrat;padding:11px 0;width:100%}
 .filter-list{display:flex;gap:8px;flex-wrap:wrap}.filter{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font:600 12px Montserrat;cursor:pointer}
 .filter.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.filter{display:inline-flex;align-items:center;gap:7px}.filter .ic{width:15px;height:15px}
 .category{font:700 10px Montserrat;letter-spacing:2px;color:var(--bright)}
 .upd{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
 .upd-card{display:flex;gap:18px;align-items:center;padding:26px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,var(--panel),var(--alt))}
