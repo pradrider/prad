@@ -145,7 +145,7 @@
   }
 
   // ===== Tutorial (tabel "tutorials"): isi file tampil langsung di halaman =====
-  const tutGrid = $("#tutGrid"), tutSearch = $("#tutSearch"), VER = "80";
+  const tutGrid = $("#tutGrid"), tutSearch = $("#tutSearch"), VER = "90";
   let tutBlocks = [];
   const TYPES = { pdf: ["PDF", "#e5484d"], doc: ["DOC", "#2b6cd8"], docx: ["DOC", "#2b6cd8"], xls: ["XLS", "#1f9d63"], xlsx: ["XLS", "#1f9d63"], csv: ["CSV", "#1f9d63"], ppt: ["PPT", "#e8772e"], pptx: ["PPT", "#e8772e"], zip: ["ZIP", "#7a8699"], txt: ["TXT", "#7a8699"], png: ["IMG", "#8b5cf6"], jpg: ["IMG", "#8b5cf6"], jpeg: ["IMG", "#8b5cf6"], webp: ["IMG", "#8b5cf6"] };
   const fmtSize = n => !n ? "" : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
@@ -212,17 +212,17 @@
   function buildTut(t) {
     const c = el("article", "tut"), top = el("div", "tut-top"), head = el("div");
     const ext = (t.file_ext || "").toLowerCase(), f = safeUrl(t.file_url), l = safeUrl(t.link_url);
-    const ty = f ? (TYPES[ext] || ["FILE", "#7a8699"]) : ["LINK", "#0ea5e9"];
+    const ty = f ? (TYPES[ext] || ["FILE", "#7a8699"]) : l ? ["LINK", "#0ea5e9"] : ["TEKS", "#14b8a6"];
     const badge = el("div", "tut-badge", ty[0]); badge.style.background = ty[1];
     head.append(el("h3", "", t.title)); if (t.app_name) head.append(el("span", "chip", t.app_name));
     top.append(badge, head); c.append(top);
-    if (t.description) c.append(expandable(el("p", "tut-desc", t.description), 600));
+    if (t.description) c.append(f || l ? expandable(el("p", "tut-desc", t.description), 600) : el("p", "tut-desc tut-body", t.description));
     const meta = [fmtSize(t.file_size), t.created_at ? new Date(t.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
     if (meta) c.append(el("div", "tut-meta", meta));
     const acts = el("div", "tut-acts");
     if (f) { const a = el("a", "dl", "Unduh file"); a.href = f; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
     if (l) { const a = el("a", "dl alt", "Buka tautan"); a.href = l; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
-    c.append(acts);
+    if (acts.children.length) c.append(acts);
     const preview = f && PREVIEWS[ext];
     if (f) {
       const view = el("div", "tut-view"); c.append(view);

@@ -177,3 +177,4 @@ html{overflow-x:clip}
 .tut-desc,.upd-notes{white-space:pre-line;overflow-wrap:anywhere}
 p.exp-body.clamp{display:-webkit-box !important;-webkit-line-clamp:6 !important;-webkit-box-orient:vertical;overflow:hidden !important}
 .link-btn{background:none;border:0;color:var(--bright);font:700 12px Montserrat,Arial,sans-serif;cursor:pointer;padding:6px 0}
+.tut .tut-body{color:var(--text);font-size:14px;line-height:1.85;margin-top:12px}

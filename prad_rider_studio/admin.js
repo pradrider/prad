@@ -243,7 +243,7 @@
     e.preventDefault(); msg("");
     const file = $("tFile").files[0], link = $("tLink").value.trim();
     if (link && !/^https:\/\//i.test(link)) { msg("Tautan harus diawali https://", "err"); return; }
-    if (!file && !link && !(tutEditing && tutEditing.file_url)) { msg("Isi file tutorial atau tautan eksternal.", "err"); return; }
+    if (!file && !link && !$("tDesc").value.trim() && !(tutEditing && tutEditing.file_url)) { msg("Isi minimal salah satu: deskripsi, file, atau tautan.", "err"); return; }
     let fi = null;
     $("tSave").disabled = true;
     if (file) {
