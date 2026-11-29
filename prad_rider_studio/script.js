@@ -43,6 +43,12 @@
     const d = el("div", cls + " has-img"), im = document.createElement("img");
     im.src = u; im.alt = ""; im.loading = "lazy"; d.append(im); return d;
   }
+  const CAT_ICONS = { Education: "lc-graduation-cap", Productivity: "lc-briefcase-business", Utilities: "lc-settings", Health: "lc-heart-pulse", Entertainment: "lc-gamepad-2" };
+  function catIcon(c) {
+    const id = CAT_ICONS[c]; if (!id) return null;
+    const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use");
+    s.setAttribute("class", "ic"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#" + id); s.append(u); return s;
+  }
   function safeUrl(value) { return /^https:\/\//i.test(value || "") ? value : ""; }
 
   function openDetail(app) {
@@ -53,6 +59,7 @@
     titleWrap.append(el("h2", "", app.name || "Aplikasi"), el("div", "detail-meta"));
     const meta = titleWrap.querySelector(".detail-meta");
     [norm(app.category || "Aplikasi"), app.version ? "Versi " + app.version : "", app.status || ""].filter(Boolean).forEach(x => meta.append(el("span", "", x)));
+    const metaIc = catIcon(norm(app.category || "")); if (metaIc && meta.firstChild) meta.firstChild.prepend(metaIc);
     head.append(titleWrap); detailContent.append(head);
 
     if (Array.isArray(app.screenshots) && app.screenshots.length) {
@@ -110,7 +117,9 @@
       const url = safeUrl(a.download_url), canDownload = a.status !== "Coming Soon" && url;
       const icon = iconEl(a, "app-ic");
       const metaTxt = [a.file_size, a.version ? (/^v/i.test(a.version) ? a.version : "v" + a.version) : "", a.requirements].filter(Boolean).join(" · ");
-      c.append(icon, el("h3", "", a.name), el("p", "", a.description || a.long_description || ""), el("span", "category", norm(a.category || "")));
+      const catName = norm(a.category || ""), catEl = el("span", "category"), catSvg = catIcon(catName);
+      if (catSvg) catEl.append(catSvg); if (catName) catEl.append(document.createTextNode(catName));
+      c.append(icon, el("h3", "", a.name), el("p", "", a.description || a.long_description || ""), catEl);
       if (metaTxt) c.append(el("div", "card-meta", metaTxt));
       const actions = el("div", "card-actions");
       const detail = el("button", "detail-btn", "Lihat Detail"); detail.type = "button"; detail.addEventListener("click", () => openDetail(a)); actions.append(detail);
