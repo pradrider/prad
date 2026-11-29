@@ -172,3 +172,8 @@ html{overflow-x:clip}
 .doc-view table{border-collapse:collapse;width:100%}.doc-view td,.doc-view th{border:1px solid #cbd5e1;padding:6px 10px;vertical-align:top}
 .tut-img{max-width:100%;height:auto;border-radius:10px;display:block}
 .tut-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;font-size:13px;line-height:1.7;margin:0}
+
+/* Deskripsi panjang */
+.tut-desc,.upd-notes{white-space:pre-line;overflow-wrap:anywhere}
+p.exp-body.clamp{display:-webkit-box !important;-webkit-line-clamp:6 !important;-webkit-box-orient:vertical;overflow:hidden !important}
+.link-btn{background:none;border:0;color:var(--bright);font:700 12px Montserrat,Arial,sans-serif;cursor:pointer;padding:6px 0}

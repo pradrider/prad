@@ -30,6 +30,13 @@
   let apps = [], all = false, cat = "All";
   const norm = c => ({ Study: "Education", Tools: "Utilities" })[c] || c;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  function expandable(node, limit) {
+    if ((node.textContent || "").length <= limit) return node;
+    const wrap = el("div", "exp"), b = el("button", "link-btn", "Selengkapnya");
+    node.classList.add("exp-body", "clamp"); b.type = "button";
+    b.addEventListener("click", () => { const c = node.classList.toggle("clamp"); b.textContent = c ? "Selengkapnya" : "Lebih sedikit"; });
+    wrap.append(node, b); return wrap;
+  }
   function iconEl(app, cls) {
     const u = safeUrl(app.icon_url);
     if (!u) return el("div", cls, (app.name || "?").trim().charAt(0).toUpperCase());
@@ -132,13 +139,13 @@
         upd.replaceChildren(...d.map(u => {
           const c = el("div", "upd-card upd-item"), body = el("div"), top = el("div", "upd-top");
           top.append(el("span", "chip", u.version || "UPDATE"), el("small", "", new Date(u.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })));
-          body.append(top, el("h3", "", u.app_name), el("p", "", u.notes || "")); c.append(el("div", "upd-sym", "↻"), body); return c;
+          body.append(top, el("h3", "", u.app_name), expandable(el("p", "upd-notes", u.notes || ""), 500)); c.append(el("div", "upd-sym", "↻"), body); return c;
         }));
       }).catch(() => {});
   }
 
   // ===== Tutorial (tabel "tutorials"): isi file tampil langsung di halaman =====
-  const tutGrid = $("#tutGrid"), tutSearch = $("#tutSearch"), VER = "70";
+  const tutGrid = $("#tutGrid"), tutSearch = $("#tutSearch"), VER = "80";
   let tutBlocks = [];
   const TYPES = { pdf: ["PDF", "#e5484d"], doc: ["DOC", "#2b6cd8"], docx: ["DOC", "#2b6cd8"], xls: ["XLS", "#1f9d63"], xlsx: ["XLS", "#1f9d63"], csv: ["CSV", "#1f9d63"], ppt: ["PPT", "#e8772e"], pptx: ["PPT", "#e8772e"], zip: ["ZIP", "#7a8699"], txt: ["TXT", "#7a8699"], png: ["IMG", "#8b5cf6"], jpg: ["IMG", "#8b5cf6"], jpeg: ["IMG", "#8b5cf6"], webp: ["IMG", "#8b5cf6"] };
   const fmtSize = n => !n ? "" : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
@@ -209,7 +216,7 @@
     const badge = el("div", "tut-badge", ty[0]); badge.style.background = ty[1];
     head.append(el("h3", "", t.title)); if (t.app_name) head.append(el("span", "chip", t.app_name));
     top.append(badge, head); c.append(top);
-    if (t.description) c.append(el("p", "tut-desc", t.description));
+    if (t.description) c.append(expandable(el("p", "tut-desc", t.description), 600));
     const meta = [fmtSize(t.file_size), t.created_at ? new Date(t.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""].filter(Boolean).join(" · ");
     if (meta) c.append(el("div", "tut-meta", meta));
     const acts = el("div", "tut-acts");

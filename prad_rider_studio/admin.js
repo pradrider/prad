@@ -263,5 +263,13 @@
     if (fi && tutEditing && tutEditing.file_path) await db.storage.from("tutorials").remove([tutEditing.file_path]);
     const was = !!tutEditing; tutReset(); msg(was ? "Tutorial diperbarui." : "Tutorial ditambahkan.", "ok"); loadTutorials();
   });
+  // Penghitung kata/karakter untuk semua kolom deskripsi (batas 30.000 karakter, sekitar 4.000 kata)
+  const counters = ["aDesc", "aLongDesc", "uNotes", "tDesc"].map(id => {
+    const t = $(id), s = document.createElement("small"); s.className = "field-help"; t.after(s);
+    const upd = () => { const w = (t.value.trim().match(/\S+/g) || []).length; s.textContent = w.toLocaleString("id-ID") + " kata · " + t.value.length.toLocaleString("id-ID") + " dari 30.000 karakter"; };
+    t.addEventListener("input", upd); upd(); return upd;
+  });
+  setInterval(() => counters.forEach(f => f()), 400);
+
   checkAdmin();
 })();
