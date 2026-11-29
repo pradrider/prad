@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=90">
+<link rel="stylesheet" href="site.css?v=100">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -67,7 +67,7 @@
 
 <section class="wrap stats" aria-label="Informasi studio">
   <div><strong>01</strong><span>Independent studio</span></div><div><strong>∞</strong><span>Ideas to build</span></div>
-  <div><strong>05</strong><span>Application categories</span></div><div><strong>24/7</strong><span>Digital access</span></div>
+  <div><strong>05</strong><span>Application categories</span></div><div><strong id="statApps">–</strong><span>Total aplikasi tersedia</span></div>
 </section>
 
 <section id="applications" class="sec">
@@ -81,6 +81,7 @@
     </div>
     <div id="appGrid" class="apps"><p class="empty">Memuat aplikasi…</p></div>
     <button class="btn ghost" id="moreBtn" hidden>Lihat Semua Aplikasi <svg class="ic"><use href="#i-arrow"/></svg></button>
+    <p class="req-cta">Tidak menemukan yang Anda cari? <a href="#feedback">Request aplikasi</a></p>
   </div>
 </section>
 
@@ -132,6 +133,36 @@
 
 <section id="support" class="support"><div class="wrap sup-in"><div><div class="eyebrow light">LET’S CONNECT</div><h2 class="left">Need some help?</h2><p>Punya pertanyaan, menemukan kendala, atau ingin bekerja sama?</p></div><a class="btn light" href="mailto:pradrider@gmail.com">Contact us <svg class="ic"><use href="#i-arrow"/></svg></a></div></section>
 
+<section id="feedback" class="sec">
+  <div class="wrap">
+    <div class="center"><div class="eyebrow">YOUR VOICE</div><h2>Request &amp; Komentar<span class="dot">.</span></h2><p class="sub">Punya ide aplikasi atau masukan? Ceritakan di sini, kami baca semuanya.</p></div>
+    <div class="fb-grid">
+      <form class="fb-card" id="reqForm" novalidate>
+        <h3>Request Aplikasi</h3>
+        <label>Nama (opsional)<input name="name" maxlength="80" autocomplete="name"></label>
+        <label>Email atau WhatsApp (opsional)<input name="contact" maxlength="120" placeholder="Agar kami bisa menghubungi Anda"></label>
+        <label>Aplikasi yang diinginkan<input name="subject" required maxlength="120" placeholder="Contoh: Aplikasi kasir sederhana"></label>
+        <label>Ceritakan kebutuhan atau fiturnya<textarea name="message" required maxlength="3000" rows="5" placeholder="Aplikasi untuk apa, siapa penggunanya, dan fitur apa yang dibutuhkan"></textarea></label>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn primary" type="submit">Kirim Request</button>
+        <p class="fb-msg" role="status" hidden></p>
+      </form>
+      <div class="fb-card">
+        <h3>Komentar</h3>
+        <form id="cmtForm" class="fb-sub" novalidate>
+          <label>Nama (opsional)<input name="name" maxlength="80" autocomplete="name"></label>
+          <label>Komentar<textarea name="message" required maxlength="3000" rows="4" placeholder="Tulis komentar atau masukan Anda"></textarea></label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn primary" type="submit">Kirim Komentar</button>
+          <p class="fb-msg" role="status" hidden></p>
+        </form>
+        <p class="fb-note">Komentar tampil setelah disetujui admin.</p>
+        <div id="cmtList" class="cmt-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="kontak" class="sec alt">
   <div class="wrap contact">
     <div>
@@ -160,7 +191,7 @@
   </section>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="config.js?v=90"></script>
-<script src="script.js?v=90"></script>
+<script src="config.js?v=100"></script>
+<script src="script.js?v=100"></script>
 </body>
 </html>

@@ -8,8 +8,8 @@
   <title>Admin — Prad Rider Studio</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=90">
-  <link rel="stylesheet" href="admin.css?v=90">
+  <link rel="stylesheet" href="style.css?v=100">
+  <link rel="stylesheet" href="admin.css?v=100">
 </head>
 <body>
   <header class="header">
@@ -90,11 +90,18 @@
         <button class="btn btn-secondary full" type="button" id="tCancel" hidden>Batal edit</button>
       </form>
       <div id="tutList" class="admin-list"></div>
+
+      <h2 class="admin-title" style="font-size:24px;margin-top:44px">Request &amp; Komentar</h2>
+      <p class="admin-sub">Masukan dari pengunjung website. Komentar baru tampil di website setelah kamu setujui. Request hanya terlihat olehmu.</p>
+      <div class="fb-filter" id="fbFilter">
+        <button type="button" class="fb-tab active" data-f="all">Semua</button><button type="button" class="fb-tab" data-f="request">Request</button><button type="button" class="fb-tab" data-f="comment">Komentar</button><button type="button" class="fb-tab" data-f="pending">Menunggu</button>
+      </div>
+      <div id="fbList" class="admin-list"></div>
     </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="config.js?v=90"></script>
-  <script src="admin.js?v=90"></script>
+  <script src="config.js?v=100"></script>
+  <script src="admin.js?v=100"></script>
 </body>
 </html>

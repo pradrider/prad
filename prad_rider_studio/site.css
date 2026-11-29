@@ -178,3 +178,24 @@ html{overflow-x:clip}
 p.exp-body.clamp{display:-webkit-box !important;-webkit-line-clamp:6 !important;-webkit-box-orient:vertical;overflow:hidden !important}
 .link-btn{background:none;border:0;color:var(--bright);font:700 12px Montserrat,Arial,sans-serif;cursor:pointer;padding:6px 0}
 .tut .tut-body{color:var(--text);font-size:14px;line-height:1.85;margin-top:12px}
+
+/* Pita INOVASI: ringkas, tepat di bawah tombol mode siang/malam */
+.ribbon{position:absolute;top:0;bottom:auto;right:calc((100% - min(1120px,100% - 36px)) / 2);left:auto;padding:8px 16px;gap:8px;font-size:10px;letter-spacing:1.6px;border-radius:0 0 12px 12px;clip-path:none;box-shadow:0 8px 22px rgba(22,119,255,.4);flex-wrap:nowrap;white-space:nowrap;z-index:2}
+@media(max-width:480px){.ribbon{padding:7px 12px;font-size:9px;letter-spacing:1.2px;gap:6px}.hero{padding-top:54px}}
+.req-cta{margin:18px 0 0;font-size:13px;color:var(--muted)}.req-cta a{color:var(--bright);font-weight:700;text-decoration:none}
+/* Request & Komentar */
+.fb-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:10px;align-items:start}
+.fb-card{padding:24px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,var(--panel),var(--alt));display:grid;gap:12px;align-content:start}
+.fb-card h3{margin:0;font:800 20px Montserrat}.fb-sub{display:grid;gap:12px}
+.fb-card label{display:grid;gap:6px;font-size:12px;color:var(--muted);font-weight:600}
+.fb-card input,.fb-card textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px 14px;font:500 14px Montserrat,Arial,sans-serif;outline:0;width:100%}
+.fb-card input:focus,.fb-card textarea:focus{border-color:var(--blue)}.fb-card textarea{resize:vertical}
+.hp{position:absolute !important;left:-9999px;width:1px;height:1px;opacity:0}
+.fb-card .btn{justify-content:center;border:0;cursor:pointer}
+.fb-msg{margin:0;padding:10px 14px;border-radius:10px;font-size:13px}.fb-msg.ok{background:rgba(31,157,99,.18);color:#7be0b0}.fb-msg.err{background:rgba(229,72,77,.18);color:#ff9aa0}
+:root[data-theme="light"] .fb-msg.ok{color:#0b6b43}:root[data-theme="light"] .fb-msg.err{color:#b4232b}
+.fb-note{margin:0;font-size:12px;color:var(--muted)}
+.cmt-list{display:grid;gap:12px;max-height:420px;overflow:auto}
+.cmt{padding:14px;border:1px solid var(--line);border-radius:12px}.cmt b{font-size:13px}.cmt small{color:var(--muted);margin-left:8px;font-size:11px}
+.cmt p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere;font-size:13px;color:var(--muted);line-height:1.7}
+@media(max-width:860px){.fb-grid{grid-template-columns:1fr}}

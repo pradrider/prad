@@ -28,7 +28,7 @@
       await db.auth.signOut(); msg("Akun ini bukan admin.", "err"); show("login"); return;
     }
     $("whoami").textContent = "Masuk sebagai " + session.user.email;
-    show("dash"); loadApps(); loadUpdates(); loadTutorials();
+    show("dash"); loadApps(); loadUpdates(); loadTutorials(); loadFeedback();
   }
   $("loginForm").addEventListener("submit", async e => {
     e.preventDefault(); msg(""); $("loginBtn").disabled = true;
@@ -263,6 +263,40 @@
     if (fi && tutEditing && tutEditing.file_path) await db.storage.from("tutorials").remove([tutEditing.file_path]);
     const was = !!tutEditing; tutReset(); msg(was ? "Tutorial diperbarui." : "Tutorial ditambahkan.", "ok"); loadTutorials();
   });
+  // ===== Request & Komentar =====
+  let fbFilter = "all";
+  $("fbFilter").addEventListener("click", e => {
+    const b = e.target.closest(".fb-tab"); if (!b) return;
+    fbFilter = b.dataset.f; document.querySelectorAll(".fb-tab").forEach(x => x.classList.toggle("active", x === b)); loadFeedback();
+  });
+  async function loadFeedback() {
+    const { data, error } = await db.from("feedback").select("*").order("created_at", { ascending: false });
+    const list = $("fbList"); list.replaceChildren();
+    if (error) { msg("Gagal memuat request/komentar: " + error.message + " (sudah menjalankan SQL feedback?)", "err"); return; }
+    const rows = data.filter(x => fbFilter === "all" || (fbFilter === "pending" ? (x.type === "comment" && !x.approved) : x.type === fbFilter));
+    if (!rows.length) { const p = document.createElement("p"); p.className = "admin-sub"; p.textContent = "Belum ada data."; list.append(p); return; }
+    rows.forEach(x => {
+      const item = document.createElement("div"); item.className = "admin-item fb-item";
+      const head = document.createElement("div"); head.className = "fb-head";
+      const badge = document.createElement("span"); badge.className = "fb-badge" + (x.type === "comment" ? (x.approved ? " ok" : " wait") : ""); badge.textContent = x.type === "request" ? "REQUEST" : (x.approved ? "KOMENTAR · TAMPIL" : "KOMENTAR · MENUNGGU");
+      const who = document.createElement("strong"); who.textContent = x.name || "Anonim";
+      const meta = document.createElement("small"); meta.textContent = [x.contact, new Date(x.created_at).toLocaleString("id-ID")].filter(Boolean).join(" · ");
+      head.append(badge, who, meta);
+      item.append(head);
+      if (x.subject) { const s = document.createElement("h3"); s.textContent = x.subject; item.append(s); }
+      const body = document.createElement("div"); body.className = "fb-body"; body.textContent = x.message; item.append(body);
+      const acts = document.createElement("div"); acts.className = "fb-acts";
+      if (x.type === "comment") {
+        const t = document.createElement("button"); t.type = "button"; t.textContent = x.approved ? "Sembunyikan" : "Setujui & tampilkan";
+        t.addEventListener("click", async () => { const { error: er } = await db.from("feedback").update({ approved: !x.approved }).eq("id", x.id); if (er) msg("Gagal mengubah: " + er.message, "err"); else loadFeedback(); });
+        acts.append(t);
+      }
+      const d = document.createElement("button"); d.type = "button"; d.className = "del"; d.textContent = "Hapus";
+      d.addEventListener("click", async () => { if (!confirm("Hapus pesan ini?")) return; const { error: er } = await db.from("feedback").delete().eq("id", x.id); if (er) msg("Gagal menghapus: " + er.message, "err"); else loadFeedback(); });
+      acts.append(d); item.append(acts); list.append(item);
+    });
+  }
+
   // Penghitung kata/karakter untuk semua kolom deskripsi (batas 30.000 karakter, sekitar 4.000 kata)
   const counters = ["aDesc", "aLongDesc", "uNotes", "tDesc"].map(id => {
     const t = $(id), s = document.createElement("small"); s.className = "field-help"; t.after(s);

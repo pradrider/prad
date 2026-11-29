@@ -70,7 +70,7 @@ Jalankan `supabase_tutorial_migration.sql` sekali di Supabase SQL Editor. Setela
 Jalankan `supabase_icon_migration.sql` sekali. Logo diunggah dari `/admin.html` (kolom Logo aplikasi), tampil utuh (tidak dipotong) di kanvas persegi 256 px dan tampil di kartu serta halaman Detail. Tanpa logo, tampil huruf pertama nama aplikasi.
 
 ## Cache
-File CSS/JS dipanggil dengan `?v=90` agar browser dan CDN memuat versi terbaru. Setiap kali mengubah file ini, ganti angka `v` di `index.html` dan `admin.html`.
+File CSS/JS dipanggil dengan `?v=100` agar browser dan CDN memuat versi terbaru. Setiap kali mengubah file ini, ganti angka `v` di `index.html` dan `admin.html`.
 
 ## Isi tutorial tampil di halaman
 PDF (pdf.js), Word .docx (mammoth), TXT, dan gambar ditampilkan langsung di menu Tutorial. Library ada di folder `vendor/` (jangan dihapus). 3 halaman PDF pertama tampil dulu, sisanya lewat tombol "Tampilkan semua halaman".
@@ -80,3 +80,6 @@ Semua kolom deskripsi di admin menerima sampai 30.000 karakter (sekitar 4.000 ka
 
 ## Tutorial tanpa file
 Tutorial cukup berisi judul dan minimal salah satu: deskripsi, file, atau tautan. Tutorial yang hanya berisi deskripsi tampil sebagai artikel teks penuh (badge TEKS).
+
+## Request & komentar
+Jalankan `supabase_feedback_migration.sql` sekali. Pengunjung mengirim request aplikasi (hanya admin yang melihat) dan komentar (tampil setelah disetujui) dari bagian Request & Komentar di website. Kelola semuanya di `/admin.html`.

@@ -126,7 +126,7 @@
   if (cfg.SUPABASE_URL) {
     fetch(cfg.SUPABASE_URL + "/rest/v1/apps?select=*&order=created_at.desc", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(d => { apps = Array.isArray(d) ? d : []; render(); })
+      .then(d => { apps = Array.isArray(d) ? d : []; const st = $("#statApps"); if (st) st.textContent = apps.filter(a => a.status !== "Coming Soon").length; render(); })
       .catch(() => { grid.replaceChildren(el("p", "empty", "Katalog belum dapat dimuat. Coba muat ulang halaman.")); });
   } else render();
 
@@ -253,4 +253,46 @@
       .then(d => { tutGrid.replaceChildren(); tutBlocks = (Array.isArray(d) ? d : []).map(buildTut); tutGrid.append(...tutBlocks); filterTuts(); })
       .catch(() => { tutGrid.replaceChildren(el("p", "empty", "Tutorial belum dapat dimuat. Coba muat ulang halaman.")); });
   } else filterTuts();
+
+  // ===== Request aplikasi & komentar =====
+  const H = { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY };
+  const cmtList = $("#cmtList");
+  function loadComments() {
+    if (!cfg.SUPABASE_URL || !cmtList) return;
+    fetch(cfg.SUPABASE_URL + "/rest/v1/feedback?select=name,message,created_at&type=eq.comment&approved=eq.true&order=created_at.desc&limit=20", { headers: H })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(d => {
+        cmtList.replaceChildren();
+        if (!Array.isArray(d) || !d.length) { cmtList.append(el("p", "fb-note", "Belum ada komentar. Jadilah yang pertama!")); return; }
+        d.forEach(x => {
+          const c = el("div", "cmt"), top = el("div");
+          top.append(el("b", "", x.name || "Anonim"), el("small", "", new Date(x.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })));
+          c.append(top, el("p", "", x.message)); cmtList.append(c);
+        });
+      })
+      .catch(() => { cmtList.replaceChildren(); });
+  }
+  function bindFeedback(form, type) {
+    const out = form.querySelector(".fb-msg");
+    const say2 = (t, ok) => { out.textContent = t; out.className = "fb-msg " + (ok ? "ok" : "err"); out.hidden = false; };
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const fd = new FormData(form), g = k => (fd.get(k) || "").toString().trim();
+      if (g("website")) { say2("Terima kasih!", true); form.reset(); return; }
+      if (type === "request" && !g("subject")) { say2("Tulis aplikasi yang Anda inginkan.", false); return; }
+      if (g("message").length < (type === "request" ? 10 : 5)) { say2(type === "request" ? "Ceritakan kebutuhan Anda minimal 10 karakter." : "Komentar terlalu pendek.", false); return; }
+      let last = 0; try { last = +localStorage.getItem("prad-fb") || 0; } catch (err) {}
+      if (Date.now() - last < 60000) { say2("Mohon tunggu sebentar sebelum mengirim lagi.", false); return; }
+      const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+      try {
+        const r = await fetch(cfg.SUPABASE_URL + "/rest/v1/feedback", { method: "POST", headers: { ...H, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ type, name: g("name") || null, contact: g("contact") || null, subject: g("subject") || null, message: g("message") }) });
+        if (!r.ok) throw new Error(r.status);
+        try { localStorage.setItem("prad-fb", String(Date.now())); } catch (err) {}
+        form.reset();
+        say2(type === "request" ? "Terima kasih! Request Anda sudah kami terima." : "Terima kasih! Komentar Anda akan tampil setelah disetujui admin.", true);
+      } catch (err) { say2("Gagal mengirim. Coba lagi beberapa saat lagi.", false); }
+      btn.disabled = false;
+    });
+  }
+  if ($("#reqForm")) { bindFeedback($("#reqForm"), "request"); bindFeedback($("#cmtForm"), "comment"); loadComments(); }
 })();

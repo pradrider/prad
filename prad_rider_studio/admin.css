@@ -35,3 +35,6 @@ button.btn-primary{background:#5da7ff}
 .icon-prev img{width:72px;height:72px;object-fit:cover;border-radius:18px;border:1px solid var(--line);background:#0a1829}
 .icon-prev button{border:1px solid #7a3444;background:transparent;color:#ffb3c1;border-radius:6px;padding:8px 12px;font-size:11px;cursor:pointer}
 .icon-prev img{object-fit:contain;padding:6px}
+.fb-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.fb-tab{background:transparent;border:1px solid var(--line);color:#cfe0f5;border-radius:999px;padding:8px 16px;font-size:12px;cursor:pointer}.fb-tab.active{background:#5da7ff;border-color:#5da7ff;color:#08182b;font-weight:700}
+.fb-item{display:block}.fb-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.fb-badge{font-size:10px;letter-spacing:1px;font-weight:700;padding:3px 9px;border-radius:999px;background:#1c3a63;color:#a8d1ff}.fb-badge.ok{background:#12352a;color:#9be5c2}.fb-badge.wait{background:#463a12;color:#ffe08a}
+.fb-body{white-space:pre-line;overflow-wrap:anywhere;font-size:13px;line-height:1.7;color:#d6e2f2;margin:6px 0}.fb-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fb-acts button{border:1px solid #3d6ea5;background:transparent;color:#a8d1ff;border-radius:5px;padding:8px 12px;font-size:11px;cursor:pointer}.fb-acts .del{border-color:#7a3444;color:#ffb3c1}
