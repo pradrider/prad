@@ -32,7 +32,7 @@
 
   const grid = $("#appGrid"), more = $("#moreBtn"), search = $("#searchInput"), pager = $("#pager");
   const modal = $("#detailModal"), detailContent = $("#detailContent");
-  let apps = [], all = false, cat = "All", page = 1;
+  let apps = [], all = false, cat = "All", page = 1, updData = null;
   const PER = 6;
   const norm = c => ({ Study: "Education", Tools: "Utilities" })[c] || c;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -202,22 +202,45 @@
   if (cfg.SUPABASE_URL) {
     fetch(cfg.SUPABASE_URL + "/rest/v1/apps?select=*&order=created_at.desc", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(d => { apps = Array.isArray(d) ? d : []; const st = $("#statApps"); if (st) st.textContent = apps.filter(a => a.status !== "Coming Soon").length; render(); })
+      .then(d => { apps = Array.isArray(d) ? d : []; const st = $("#statApps"); if (st) st.textContent = apps.filter(a => a.status !== "Coming Soon").length; render(); renderUpdates(); })
       .catch(() => { grid.replaceChildren(el("p", "empty", "Katalog belum dapat dimuat. Coba muat ulang halaman.")); });
   } else render();
 
   const upd = $("#updList");
   if (cfg.SUPABASE_URL && upd) {
-    fetch(cfg.SUPABASE_URL + "/rest/v1/app_updates?select=*&order=created_at.desc&limit=5", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
+    fetch(cfg.SUPABASE_URL + "/rest/v1/app_updates?select=*&order=created_at.desc&limit=10", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(d => {
-        if (!Array.isArray(d) || !d.length) return;
-        upd.replaceChildren(...d.map(u => {
-          const c = el("div", "upd-card upd-item"), body = el("div"), top = el("div", "upd-top");
-          top.append(el("span", "chip", u.version || "UPDATE"), el("small", "", new Date(u.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })));
-          body.append(top, el("h3", "", u.app_name), expandable(el("p", "upd-notes", u.notes || ""), 500)); c.append(el("div", "upd-sym", "↻"), body); return c;
-        }));
-      }).catch(() => {});
+      .then(d => { if (!Array.isArray(d) || !d.length) return; updData = d; renderUpdates(); })
+      .catch(() => {});
+  }
+  // Update Center: "Pembaruan Terbaru" + "Riwayat Pembaruan" (data tabel app_updates; ikon/detail diambil dari katalog bila nama aplikasi cocok)
+  function renderUpdates() {
+    if (!upd || !updData || !updData.length) return;
+    const fmt = s => s ? new Date(s).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "";
+    const lines = n => String(n || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const appOf = u => apps.find(x => x.name === u.app_name);
+    const label = u => (u.app_name || "Aplikasi") + (u.version ? " " + (/^v/i.test(u.version) ? u.version : "v" + u.version) : "");
+    const iconOf = (u, cls) => { const a = appOf(u); return a ? iconEl(a, cls) : el("div", "upd-sym", "↻"); };
+    const [latest, ...rest] = updData, a0 = appOf(latest);
+    const card = el("article", "upd-latest"), top = el("div", "upd-latest-top"), row = el("div", "upd-latest-row"), body = el("div", "upd-latest-body"), ul = el("ul", "upd-checks");
+    top.append(el("span", "chip ok", "Pembaruan Terbaru"), el("small", "", fmt(latest.created_at)));
+    const ls = lines(latest.notes); ls.slice(0, 8).forEach(t => ul.append(el("li", "", t)));
+    if (ls.length > 8) ul.append(el("li", "more", "…dan " + (ls.length - 8) + " poin lainnya"));
+    body.append(el("h3", "", label(latest))); if (ls.length) body.append(ul);
+    row.append(iconOf(latest, "app-ic"), body);
+    if (a0) { const b = el("button", "btn primary", "Lihat Detail"); b.type = "button"; b.addEventListener("click", () => openDetail(a0)); row.append(b); }
+    card.append(top, row);
+    const out = [card];
+    if (rest.length) {
+      out.push(el("h3", "upd-hist-title", "Riwayat Pembaruan"));
+      rest.forEach(u => {
+        const a = appOf(u), r = el(a ? "button" : "div", "upd-row"), info = el("div", "upd-row-info");
+        if (a) { r.type = "button"; r.addEventListener("click", () => openDetail(a)); }
+        info.append(el("b", "", label(u))); const first = lines(u.notes)[0]; if (first) info.append(el("small", "", first));
+        r.append(iconOf(u, "app-ic"), info, el("time", "", fmt(u.created_at))); out.push(r);
+      });
+    }
+    upd.replaceChildren(...out);
   }
 
   // ===== Tutorial (tabel "tutorials"): isi file tampil langsung di halaman =====

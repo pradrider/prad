@@ -292,3 +292,25 @@ nav a{white-space:nowrap}
   #detailContent>.detail-back{grid-column:1/-1;justify-self:start}
   #detailContent>.ds-specs{grid-row:3 / span 4}
 }
+
+/* ===== Tahap 7: Update Center, Donasi, pencarian Tutorial ===== */
+.tut[hidden]{display:none}
+.chip.ok{background:rgba(34,197,94,.16);color:#22c55e;letter-spacing:1px}
+.upd-latest{border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,var(--panel),var(--alt));padding:22px 26px;text-align:left}
+.upd-latest-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.upd-latest-top small{color:var(--muted);font-size:12px}
+.upd-latest-row{display:flex;gap:18px;align-items:center}
+.upd-latest-row .app-ic,.upd-latest-row .upd-sym{width:72px;height:72px;flex:none}
+.upd-latest-body{flex:1;min-width:0}.upd-latest-body h3{margin:0 0 8px;font:700 20px Montserrat}
+.upd-checks{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:13px;color:var(--muted)}
+.upd-checks li:before{content:"✓";color:#22c55e;font-weight:800;margin-right:9px}
+.upd-checks li.more:before{content:""; margin:0}
+.upd-hist-title{font:700 18px Montserrat;margin:26px 0 4px;text-align:left}
+.upd-row{display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);text-align:left;font:inherit}
+button.upd-row{cursor:pointer}button.upd-row:hover{border-color:var(--blue)}
+.upd-row .app-ic,.upd-row .upd-sym{width:40px;height:40px;border-radius:10px;font-size:16px;flex:none}
+.upd-row-info{min-width:0;flex:1}.upd-row-info b{display:block;font-size:14px}
+.upd-row-info small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upd-row time{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+@media(max-width:600px){.upd-latest-row{flex-wrap:wrap}.upd-latest-body{flex-basis:calc(100% - 90px)}.upd-row time{display:none}}
+.donate .center{border:1px solid var(--line);border-radius:18px;padding:34px 30px;background:linear-gradient(160deg,var(--panel),var(--alt))}
+.about-quote{font-style:italic;color:var(--bright);font-weight:600}
