@@ -264,3 +264,31 @@ p.exp-body.clamp{display:-webkit-box !important;-webkit-line-clamp:6 !important;
 @media(max-width:700px){.shortcuts{grid-template-columns:1fr}}
 nav a{white-space:nowrap}
 @media(min-width:1281px){nav .nav-extra{display:none}}
+
+/* ===== Tahap 6: penomoran halaman aplikasi + detail (tab, carousel, kembali) ===== */
+.pager{display:flex;justify-content:center;gap:8px;margin:0 0 24px}.pager:empty{display:none}
+.pager button{min-width:38px;height:38px;padding:0 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:700 13px Montserrat;cursor:pointer}
+.pager button:hover:not(:disabled){border-color:var(--blue)}
+.pager button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.pager button:disabled{opacity:.4;cursor:default}
+@media(min-width:901px){.apps.apps-all{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.detail-back{display:inline-flex;align-items:center;margin:0 0 16px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font:600 12px Montserrat;cursor:pointer}
+.detail-back:hover{border-color:var(--blue)}
+.carousel{position:relative}
+.car-btn{position:absolute;top:50%;transform:translateY(-60%);z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0006}
+.car-btn.prev{left:-10px}.car-btn.next{right:-10px}
+.carousel.no-scroll .car-btn{display:none}
+.detail-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.detail-tabs button{flex:none;padding:10px 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 13px Montserrat;cursor:pointer}
+.detail-tabs button.active{color:var(--bright);border-bottom-color:var(--blue)}
+.detail-h{margin-top:22px!important}
+.detail-empty{color:var(--muted);font-size:13px;margin:0}
+.detail-item{display:grid;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.detail-item-top{display:flex;align-items:center;gap:10px}.detail-item-top small{color:var(--muted)}
+.detail-item-notes{margin:0;color:var(--muted);font-size:12px;line-height:1.7;white-space:pre-line}
+.detail-item .dl{justify-self:start;margin:0}
+@media(min-width:761px){
+  #detailContent>.detail-back{grid-column:1/-1;justify-self:start}
+  #detailContent>.ds-specs{grid-row:3 / span 4}
+}

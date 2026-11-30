@@ -30,9 +30,10 @@
   });
   const yr = $("#year"); if (yr) yr.textContent = new Date().getFullYear();
 
-  const grid = $("#appGrid"), more = $("#moreBtn"), search = $("#searchInput");
+  const grid = $("#appGrid"), more = $("#moreBtn"), search = $("#searchInput"), pager = $("#pager");
   const modal = $("#detailModal"), detailContent = $("#detailContent");
-  let apps = [], all = false, cat = "All";
+  let apps = [], all = false, cat = "All", page = 1;
+  const PER = 6;
   const norm = c => ({ Study: "Education", Tools: "Utilities" })[c] || c;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
   function expandable(node, limit) {
@@ -58,6 +59,7 @@
 
   function openDetail(app) {
     detailContent.replaceChildren();
+    const back = el("button", "detail-back", "← Kembali ke Katalog"); back.type = "button"; back.addEventListener("click", closeDetail); detailContent.append(back);
     const head = el("div", "detail-head");
     head.append(iconEl(app, "detail-app-icon"));
     const titleWrap = el("div");
@@ -80,14 +82,56 @@
         });
         gallery.append(b);
       });
-      if (gallery.children.length) { sec.append(gallery); detailContent.append(sec); }
+      if (gallery.children.length) {
+        const car = el("div", "carousel"), arrow = (cls, txt, dir) => {
+          const b = el("button", "car-btn " + cls, txt); b.type = "button"; b.setAttribute("aria-label", dir < 0 ? "Sebelumnya" : "Berikutnya");
+          b.addEventListener("click", () => gallery.scrollBy({ left: dir * gallery.clientWidth * 0.8, behavior: "smooth" })); return b;
+        };
+        car.append(gallery, arrow("prev", "‹", -1), arrow("next", "›", 1)); sec.append(car); detailContent.append(sec);
+        car._check = () => car.classList.toggle("no-scroll", gallery.scrollWidth <= gallery.clientWidth + 2);
+        gallery.addEventListener("load", car._check, true);
+      }
     }
+    // Tab: Deskripsi (data apps), Panduan (tabel tutorials per app_name), Riwayat Pembaruan (tabel app_updates per app_name)
+    const tabs = el("section", "detail-section ds-tabs"), tabBar = el("div", "detail-tabs"), panes = {};
+    tabBar.setAttribute("role", "tablist");
+    [["desc", "Deskripsi"], ["guide", "Panduan"], ["hist", "Riwayat Pembaruan"]].forEach(([k, label], i) => {
+      const b = el("button", i ? "" : "active", label); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i ? "false" : "true");
+      const p = el("div", "detail-pane"); p.hidden = !!i; panes[k] = p;
+      b.addEventListener("click", () => {
+        [...tabBar.children].forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+        Object.values(panes).forEach(x => { x.hidden = x !== p; });
+      });
+      tabBar.append(b);
+    });
+    tabs.append(tabBar, panes.desc, panes.guide, panes.hist); detailContent.append(tabs);
     const desc = app.long_description || app.description;
-    if (desc) { const sec = el("section", "detail-section ds-desc"); sec.append(el("h3", "", "Tentang Aplikasi"), el("div", "detail-description", desc)); detailContent.append(sec); }
+    if (desc) panes.desc.append(el("h3", "", "Tentang Aplikasi"), el("div", "detail-description", desc));
     if (Array.isArray(app.features) && app.features.length) {
-      const sec = el("section", "detail-section ds-feat"); sec.append(el("h3", "", "Fitur Unggulan"));
-      const ul = el("ul", "detail-features"); app.features.forEach(f => ul.append(el("li", "", f))); sec.append(ul); detailContent.append(sec);
+      const ul = el("ul", "detail-features"); app.features.forEach(f => ul.append(el("li", "", f))); panes.desc.append(el("h3", "detail-h", "Fitur Unggulan"), ul);
     }
+    if (!panes.desc.children.length) panes.desc.append(el("p", "detail-empty", "Belum ada deskripsi."));
+    const fillPane = (pane, path, empty, build) => {
+      if (!cfg.SUPABASE_URL || !app.name) { pane.append(el("p", "detail-empty", empty)); return; }
+      pane.append(el("p", "detail-empty", "Memuat…"));
+      fetch(cfg.SUPABASE_URL + "/rest/v1/" + path + "&app_name=eq." + encodeURIComponent(app.name), { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
+        .then(r => r.ok ? r.json() : [])
+        .then(d => pane.replaceChildren(...(Array.isArray(d) && d.length ? d.map(build) : [el("p", "detail-empty", empty)])))
+        .catch(() => pane.replaceChildren(el("p", "detail-empty", "Belum dapat dimuat.")));
+    };
+    const fmtDate = s => s ? new Date(s).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "";
+    fillPane(panes.hist, "app_updates?select=version,notes,created_at&order=created_at.desc&limit=10", "Belum ada riwayat pembaruan untuk aplikasi ini.", u => {
+      const c = el("div", "detail-item"), top = el("div", "detail-item-top");
+      top.append(el("span", "chip", u.version || "UPDATE"), el("small", "", fmtDate(u.created_at)));
+      c.append(top); if (u.notes) c.append(expandable(el("p", "detail-item-notes", u.notes), 300)); return c;
+    });
+    fillPane(panes.guide, "tutorials?select=title,description,file_url,link_url,created_at&order=created_at.desc&limit=10", "Belum ada panduan khusus untuk aplikasi ini.", t => {
+      const c = el("div", "detail-item"), href = safeUrl(t.link_url) || safeUrl(t.file_url);
+      c.append(el("b", "", t.title || "Panduan")); if (t.description) c.append(expandable(el("p", "detail-item-notes", t.description), 220));
+      const a = el("a", "dl alt", href ? (t.link_url ? "Buka tautan" : "Unduh file") : "Lihat di Learning Center");
+      if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener"; } else { a.href = "#tutorial"; a.addEventListener("click", closeDetail); }
+      c.append(a); return c;
+    });
     const specs = [
       ["Versi", app.version], ["Ukuran file", app.file_size], ["Persyaratan", app.requirements],
       ["Tanggal rilis", app.release_date ? new Date(app.release_date + "T00:00:00").toLocaleDateString("id-ID", {day:"numeric",month:"long",year:"numeric"}) : ""]
@@ -104,6 +148,7 @@
     } else actions.append(el("span", "dl off", "Download belum tersedia"));
     titleWrap.append(actions);
     modal.hidden = false; document.body.style.overflow = "hidden";
+    $$(".carousel").forEach(c => c._check && c._check());
     $("#detailClose").focus();
   }
   function closeDetail() { modal.hidden = true; document.body.style.overflow = ""; }
@@ -111,13 +156,27 @@
   modal.addEventListener("click", e => { if (e.target === modal) closeDetail(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDetail(); const lb = $(".lightbox"); if (lb) lb.remove(); } });
 
+  function buildPager(pages) {
+    pager.replaceChildren(); if (pages < 2) return;
+    const mk = (label, n, cls, aria) => {
+      const b = el("button", cls || "", label); b.type = "button"; b.setAttribute("aria-label", aria || "Halaman " + n);
+      if (cls === "active") b.setAttribute("aria-current", "page");
+      b.addEventListener("click", () => { page = n; render(); const t = grid.getBoundingClientRect().top; if (t < 100 || t > innerHeight * 0.6) window.scrollTo({ top: scrollY + t - 150, behavior: "smooth" }); });
+      return b;
+    };
+    const prev = mk("‹", page - 1, "", "Halaman sebelumnya"); prev.disabled = page === 1; pager.append(prev);
+    for (let n = 1; n <= pages; n++) pager.append(mk(String(n), n, n === page ? "active" : ""));
+    const next = mk("›", page + 1, "", "Halaman berikutnya"); next.disabled = page === pages; pager.append(next);
+  }
   function render() {
     grid.replaceChildren();
     const q = search.value.trim().toLowerCase();
     const list = apps.filter(a => (cat === "All" || norm(a.category) === cat) && (!q || (a.name + " " + (a.description || "") + " " + (a.long_description || "")).toLowerCase().includes(q)));
     const filtering = cat !== "All" || !!q;
-    if (!list.length) { grid.append(el("p", "empty", apps.length ? "Tidak ada aplikasi yang cocok dengan pencarian." : "Belum ada aplikasi.")); more.hidden = true; return; }
-    (all || filtering ? list : list.slice(0, 4)).forEach(a => {
+    if (!list.length) { grid.append(el("p", "empty", apps.length ? "Tidak ada aplikasi yang cocok dengan pencarian." : "Belum ada aplikasi.")); more.hidden = true; pager.replaceChildren(); grid.classList.remove("apps-all"); return; }
+    const paged = all || filtering, pages = paged ? Math.max(1, Math.ceil(list.length / PER)) : 1;
+    page = Math.min(page, pages); grid.classList.toggle("apps-all", paged);
+    (paged ? list.slice((page - 1) * PER, page * PER) : list.slice(0, 4)).forEach(a => {
       const c = el("article", "card");
       const url = safeUrl(a.download_url), canDownload = a.status !== "Coming Soon" && url;
       const icon = iconEl(a, "app-ic");
@@ -133,11 +192,12 @@
     });
     more.hidden = filtering || list.length <= 4;
     more.firstChild.textContent = all ? "Tampilkan Lebih Sedikit " : "Lihat Semua Aplikasi ";
+    buildPager(pages);
   }
-  more.addEventListener("click", () => { all = !all; render(); });
-  search.addEventListener("input", render);
+  more.addEventListener("click", () => { all = !all; page = 1; render(); });
+  search.addEventListener("input", () => { page = 1; render(); });
   $$("#filterList .filter").forEach(b => b.addEventListener("click", () => {
-    cat = b.dataset.filter; $$("#filterList .filter").forEach(x => x.classList.toggle("active", x === b)); render();
+    cat = b.dataset.filter; page = 1; $$("#filterList .filter").forEach(x => x.classList.toggle("active", x === b)); render();
   }));
   if (cfg.SUPABASE_URL) {
     fetch(cfg.SUPABASE_URL + "/rest/v1/apps?select=*&order=created_at.desc", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
