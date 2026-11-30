@@ -334,22 +334,35 @@
         io2.observe(c);
       } else view.append(el("p", "tut-loading", "Pratinjau tidak tersedia untuk jenis file ini. Gunakan tombol Unduh file."));
     }
+    c._cat = t.category || "Tutorial"; c._hasCat = !!t.category;
+    if (t.category) { const cb = el("span", "chip cat-chip", t.category); head.append(cb); }
     c._q = ((t.title || "") + " " + (t.description || "") + " " + (t.app_name || "")).toLowerCase();
     return c;
   }
   function filterTuts() {
     const q = tutSearch.value.trim().toLowerCase(); let shown = 0;
-    tutBlocks.forEach(b => { b.hidden = !!q && !b._q.includes(q); if (!b.hidden) shown++; });
+    tutBlocks.forEach(b => { b.hidden = (!!q && !b._q.includes(q)) || (tutCat !== "Semua" && b._cat !== tutCat); if (!b.hidden) shown++; });
     let msg = tutGrid.querySelector(".empty");
     if (!msg) { msg = el("p", "empty"); tutGrid.append(msg); }
-    msg.textContent = shown ? "" : (tutBlocks.length ? "Tidak ada tutorial yang cocok dengan pencarian." : "Belum ada tutorial.");
+    msg.textContent = shown ? "" : (tutBlocks.length ? "Tidak ada tutorial yang cocok." : "Belum ada tutorial.");
     msg.hidden = !!shown;
   }
   tutSearch.addEventListener("input", filterTuts);
+  let tutCat = "Semua";
+  function buildTutCats() {
+    const box = $("#tutCats"); box.replaceChildren();
+    if (!tutBlocks.some(b => b._hasCat)) { box.hidden = true; return; } // kolom kategori belum ada
+    ["Semua", "Tutorial", "Panduan", "FAQ", "Video"].forEach(n => {
+      const b = el("button", "filter" + (n === tutCat ? " active" : ""), n); b.type = "button";
+      b.addEventListener("click", () => { tutCat = n; box.querySelectorAll(".filter").forEach(x => x.classList.toggle("active", x === b)); filterTuts(); });
+      box.append(b);
+    });
+    box.hidden = false;
+  }
   if (cfg.SUPABASE_URL) {
     fetch(cfg.SUPABASE_URL + "/rest/v1/tutorials?select=*&order=created_at.desc", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
       .then(r => { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(d => { tutGrid.replaceChildren(); tutBlocks = (Array.isArray(d) ? d : []).map(buildTut); tutGrid.append(...tutBlocks); filterTuts(); })
+      .then(d => { tutGrid.replaceChildren(); tutBlocks = (Array.isArray(d) ? d : []).map(buildTut); tutGrid.append(...tutBlocks); buildTutCats(); filterTuts(); })
       .catch(() => { tutGrid.replaceChildren(el("p", "empty", "Tutorial belum dapat dimuat. Coba muat ulang halaman.")); });
   } else filterTuts();
 

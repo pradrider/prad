@@ -314,3 +314,8 @@ button.upd-row{cursor:pointer}button.upd-row:hover{border-color:var(--blue)}
 @media(max-width:600px){.upd-latest-row{flex-wrap:wrap}.upd-latest-body{flex-basis:calc(100% - 90px)}.upd-row time{display:none}}
 .donate .center{border:1px solid var(--line);border-radius:18px;padding:34px 30px;background:linear-gradient(160deg,var(--panel),var(--alt))}
 .about-quote{font-style:italic;color:var(--bright);font-weight:600}
+
+/* Tahap 8: kategori Learning Center */
+.tut-cats[hidden]{display:none}
+.tut-cats{margin:0 0 18px;justify-content:center}
+.tut .cat-chip{margin-left:6px;background:rgba(20,184,166,.16);color:#14b8a6}

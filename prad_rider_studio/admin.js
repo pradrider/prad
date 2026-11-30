@@ -218,12 +218,12 @@
       const info = document.createElement("div");
       const h = document.createElement("h3"); h.textContent = t.title;
       const s = document.createElement("small"); s.style.display = "block";
-      s.textContent = [t.file_name || (t.link_url ? "Tautan" : ""), t.app_name].filter(Boolean).join(" · ");
+      s.textContent = [t.category, t.file_name || (t.link_url ? "Tautan" : ""), t.app_name].filter(Boolean).join(" · ");
       info.append(h, s);
       const acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;flex-shrink:0";
       const edit = document.createElement("button"); edit.textContent = "Edit"; edit.className = "edit-btn";
       edit.addEventListener("click", () => {
-        tutEditing = t; $("tTitle").value = t.title || ""; $("tApp").value = t.app_name || ""; $("tLink").value = t.link_url || ""; $("tDesc").value = t.description || ""; $("tFile").value = "";
+        tutEditing = t; $("tTitle").value = t.title || ""; $("tCat").value = t.category || "Tutorial"; $("tApp").value = t.app_name || ""; $("tLink").value = t.link_url || ""; $("tDesc").value = t.description || ""; $("tFile").value = "";
         $("tFileInfo").textContent = t.file_name ? `File saat ini: ${t.file_name}. Pilih file baru hanya jika ingin menggantinya.` : TUT_HELP;
         $("tSave").textContent = "Simpan perubahan"; $("tCancel").hidden = false;
         msg("Mengedit: " + t.title, "ok"); $("tutForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -257,11 +257,17 @@
       fi = { file_path: path, file_url: db.storage.from("tutorials").getPublicUrl(path).data.publicUrl, file_name: file.name, file_ext: ext, file_size: file.size };
     }
     const row = { title: $("tTitle").value.trim(), app_name: $("tApp").value.trim() || null, description: $("tDesc").value.trim() || null, link_url: link || null, ...(fi || {}) };
-    const { error } = tutEditing ? await db.from("tutorials").update(row).eq("id", tutEditing.id) : await db.from("tutorials").insert(row);
+    const save = r => tutEditing ? db.from("tutorials").update(r).eq("id", tutEditing.id) : db.from("tutorials").insert(r);
+    row.category = $("tCat").value;
+    let { error } = await save(row);
+    if (error && /category/i.test(error.message || "")) { // kolom kategori belum ada: simpan tanpa kategori
+      delete row.category; ({ error } = await save(row));
+      if (!error) msg("Tersimpan tanpa kategori: jalankan supabase_tutorial_category_migration.sql di Supabase dulu.", "err");
+    }
     $("tSave").disabled = false;
     if (error) { if (fi) await db.storage.from("tutorials").remove([fi.file_path]); msg("Gagal menyimpan tutorial: " + error.message, "err"); return; }
     if (fi && tutEditing && tutEditing.file_path) await db.storage.from("tutorials").remove([tutEditing.file_path]);
-    const was = !!tutEditing; tutReset(); msg(was ? "Tutorial diperbarui." : "Tutorial ditambahkan.", "ok"); loadTutorials();
+    const was = !!tutEditing; tutReset(); if (row.category) msg(was ? "Tutorial diperbarui." : "Tutorial ditambahkan.", "ok"); loadTutorials();
   });
   // ===== Request & Komentar =====
   let fbFilter = "all";

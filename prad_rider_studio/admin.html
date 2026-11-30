@@ -82,6 +82,7 @@
       <p class="admin-sub">Tampil di menu Tutorial pada website. Isi judul dan minimal salah satu: deskripsi, file (PDF, Word, dll.), atau tautan (misalnya video YouTube).</p>
       <form id="tutForm" class="admin-card admin-form grid2">
         <label class="full">Judul tutorial<input id="tTitle" required maxlength="120"></label>
+        <label>Kategori<select id="tCat"><option>Tutorial</option><option>Panduan</option><option>FAQ</option><option>Video</option></select><small class="field-help">Menentukan filter di menu Tutorial pada website.</small></label>
         <label>Aplikasi terkait (opsional)<input id="tApp" list="appNames" maxlength="80"></label>
         <label>Tautan eksternal (opsional)<input id="tLink" type="url" placeholder="https://"></label>
         <label class="full">Deskripsi<textarea id="tDesc" rows="12" maxlength="30000"></textarea></label>
