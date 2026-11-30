@@ -8,6 +8,11 @@
     root.dataset.theme = n;
     try { localStorage.setItem("prad-theme", n); } catch (e) {}
   });
+  $("#searchBtn").addEventListener("click", () => {
+    $("#nav").classList.remove("open");
+    $("#applications").scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => $("#searchInput").focus({ preventScroll: true }), 450);
+  });
   const nav = $("#nav");
   $("#menuBtn").addEventListener("click", () => nav.classList.toggle("open"));
   $$("#nav a").forEach(a => a.addEventListener("click", () => nav.classList.remove("open")));

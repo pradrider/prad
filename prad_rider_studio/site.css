@@ -251,3 +251,16 @@ p.exp-body.clamp{display:-webkit-box !important;-webkit-line-clamp:6 !important;
 .upd>.page-head,.upd>.upd-list{grid-column:1/-1}
 .upd>.page-head{margin-bottom:0}
 .upd>.upd-list{width:100%;max-width:900px;margin-inline:auto}
+
+/* ===== Tahap 5: navbar (tombol cari) dan kartu pintas Beranda ===== */
+#searchBtn{color:var(--text)}#searchBtn:hover{background:rgba(22,119,255,.14)}
+.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:40px;text-align:left}
+.shortcut{display:flex;align-items:center;gap:16px;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,var(--panel),var(--alt));color:var(--text);text-decoration:none}
+.shortcut:hover{border-color:var(--blue);box-shadow:0 0 24px rgba(22,119,255,.25)}
+.shortcut .ph-ic{width:52px;height:52px;border-radius:14px;flex:none;display:grid;place-items:center;background:rgba(22,119,255,.22);border:1px solid var(--line);color:var(--bright)}
+.shortcut .ph-ic .ic{width:26px;height:26px}
+.sc-body{display:grid;gap:2px;flex:1;min-width:0}.sc-body b{font:700 16px Montserrat}.sc-body small{color:var(--muted);font-size:12px;line-height:1.5}
+.shortcut .sc-go{color:var(--bright)}
+@media(max-width:700px){.shortcuts{grid-template-columns:1fr}}
+nav a{white-space:nowrap}
+@media(min-width:1281px){nav .nav-extra{display:none}}
