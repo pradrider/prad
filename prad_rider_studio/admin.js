@@ -28,7 +28,7 @@
       await db.auth.signOut(); msg("Akun ini bukan admin.", "err"); show("login"); return;
     }
     $("whoami").textContent = "Masuk sebagai " + session.user.email;
-    show("dash"); loadApps(); loadUpdates(); loadTutorials(); loadFeedback();
+    show("dash"); loadApps(); loadUpdates(); loadTutorials(); loadFeedback(); loadReviews();
   }
   $("loginForm").addEventListener("submit", async e => {
     e.preventDefault(); msg(""); $("loginBtn").disabled = true;
@@ -284,7 +284,7 @@
     rows.forEach(x => {
       const item = document.createElement("div"); item.className = "admin-item fb-item";
       const head = document.createElement("div"); head.className = "fb-head";
-      const badge = document.createElement("span"); badge.className = "fb-badge" + (x.type === "comment" ? (x.approved ? " ok" : " wait") : ""); badge.textContent = x.type === "request" ? "REQUEST" : (x.approved ? "KOMENTAR · TAMPIL" : "KOMENTAR · MENUNGGU");
+      const badge = document.createElement("span"); badge.className = "fb-badge" + (x.type === "comment" ? (x.approved ? " ok" : " wait") : ""); badge.textContent = x.type === "request" ? "REQUEST" : (x.approved ? "KOMENTAR · TAMPIL" : "KOMENTAR · DISEMBUNYIKAN");
       const who = document.createElement("strong"); who.textContent = x.name || "Anonim";
       const meta = document.createElement("small"); meta.textContent = [x.contact, new Date(x.created_at).toLocaleString("id-ID")].filter(Boolean).join(" · ");
       head.append(badge, who, meta);
@@ -293,13 +293,37 @@
       const body = document.createElement("div"); body.className = "fb-body"; body.textContent = x.message; item.append(body);
       const acts = document.createElement("div"); acts.className = "fb-acts";
       if (x.type === "comment") {
-        const t = document.createElement("button"); t.type = "button"; t.textContent = x.approved ? "Sembunyikan" : "Setujui & tampilkan";
+        const t = document.createElement("button"); t.type = "button"; t.textContent = x.approved ? "Sembunyikan" : "Tampilkan lagi";
         t.addEventListener("click", async () => { const { error: er } = await db.from("feedback").update({ approved: !x.approved }).eq("id", x.id); if (er) msg("Gagal mengubah: " + er.message, "err"); else loadFeedback(); });
         acts.append(t);
       }
-      const d = document.createElement("button"); d.type = "button"; d.className = "del"; d.textContent = "Hapus";
-      d.addEventListener("click", async () => { if (!confirm("Hapus pesan ini?")) return; const { error: er } = await db.from("feedback").delete().eq("id", x.id); if (er) msg("Gagal menghapus: " + er.message, "err"); else loadFeedback(); });
-      acts.append(d); item.append(acts); list.append(item);
+      if (x.type === "request") { // komentar hanya bisa disembunyikan, tidak bisa dihapus
+        const d = document.createElement("button"); d.type = "button"; d.className = "del"; d.textContent = "Hapus";
+        d.addEventListener("click", async () => { if (!confirm("Hapus pesan ini?")) return; const { error: er } = await db.from("feedback").delete().eq("id", x.id); if (er) msg("Gagal menghapus: " + er.message, "err"); else loadFeedback(); });
+        acts.append(d);
+      }
+      item.append(acts); list.append(item);
+    });
+  }
+
+  // ===== Rating & Ulasan (hanya bisa disembunyikan) =====
+  async function loadReviews() {
+    const list = $("rvList"); if (!list) return; list.replaceChildren();
+    const { data, error } = await db.from("app_reviews").select("*").order("created_at", { ascending: false }).limit(200);
+    if (error) { const p = document.createElement("p"); p.className = "admin-sub"; p.textContent = "Ulasan belum bisa dimuat (sudah menjalankan SQL supabase_reviews_migration.sql?)"; list.append(p); return; }
+    if (!data.length) { const p = document.createElement("p"); p.className = "admin-sub"; p.textContent = "Belum ada ulasan."; list.append(p); return; }
+    data.forEach(x => {
+      const item = document.createElement("div"); item.className = "admin-item fb-item";
+      const head = document.createElement("div"); head.className = "fb-head";
+      const badge = document.createElement("span"); badge.className = "fb-badge" + (x.hidden ? " wait" : " ok"); badge.textContent = (x.hidden ? "DISEMBUNYIKAN" : "TAMPIL") + " · " + "★".repeat(x.rating);
+      const who = document.createElement("strong"); who.textContent = (x.name || "Anonim") + " → " + x.app_name;
+      const meta = document.createElement("small"); meta.textContent = new Date(x.created_at).toLocaleString("id-ID");
+      head.append(badge, who, meta); item.append(head);
+      if (x.message) { const b = document.createElement("div"); b.className = "fb-body"; b.textContent = x.message; item.append(b); }
+      const acts = document.createElement("div"); acts.className = "fb-acts";
+      const t = document.createElement("button"); t.type = "button"; t.textContent = x.hidden ? "Tampilkan lagi" : "Sembunyikan";
+      t.addEventListener("click", async () => { const { error: er } = await db.from("app_reviews").update({ hidden: !x.hidden }).eq("id", x.id); if (er) msg("Gagal mengubah: " + er.message, "err"); else loadReviews(); });
+      acts.append(t); item.append(acts); list.append(item);
     });
   }
 

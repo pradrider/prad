@@ -93,11 +93,15 @@
       <div id="tutList" class="admin-list"></div>
 
       <h2 class="admin-title" style="font-size:24px;margin-top:44px">Request &amp; Komentar</h2>
-      <p class="admin-sub">Masukan dari pengunjung website. Komentar baru tampil di website setelah kamu setujui. Request hanya terlihat olehmu.</p>
+      <p class="admin-sub">Masukan dari pengunjung website. Komentar langsung tampil di website; kamu hanya bisa menyembunyikannya. Request hanya terlihat olehmu.</p>
       <div class="fb-filter" id="fbFilter">
-        <button type="button" class="fb-tab active" data-f="all">Semua</button><button type="button" class="fb-tab" data-f="request">Request</button><button type="button" class="fb-tab" data-f="comment">Komentar</button><button type="button" class="fb-tab" data-f="pending">Menunggu</button>
+        <button type="button" class="fb-tab active" data-f="all">Semua</button><button type="button" class="fb-tab" data-f="request">Request</button><button type="button" class="fb-tab" data-f="comment">Komentar</button><button type="button" class="fb-tab" data-f="pending">Disembunyikan</button>
       </div>
       <div id="fbList" class="admin-list"></div>
+
+      <h2 class="admin-title" style="font-size:24px;margin-top:44px">Rating &amp; Ulasan Aplikasi</h2>
+      <p class="admin-sub">Ulasan dari pengunjung di halaman detail aplikasi. Langsung tampil; kamu hanya bisa menyembunyikannya (perlu SQL <code>supabase_reviews_migration.sql</code>).</p>
+      <div id="rvList" class="admin-list"></div>
     </section>
   </main>
 

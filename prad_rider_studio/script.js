@@ -57,6 +57,63 @@
   }
   function safeUrl(value) { return /^https:\/\//i.test(value || "") ? value : ""; }
 
+  // Rating & ulasan per aplikasi (tabel app_reviews)
+  function buildReviews(pane, app) {
+    const H2 = { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY };
+    if (!cfg.SUPABASE_URL || !app.name) { pane.append(el("p", "detail-empty", "Ulasan belum tersedia.")); return; }
+    const sum = el("div", "rv-sum"), form = el("form", "rv-form"), list = el("div", "rv-list");
+    let rows = [], rating = 0;
+    const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+    const fmt = s => s ? new Date(s).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "";
+    function draw() {
+      const n = rows.length, avg = n ? rows.reduce((a, r) => a + r.rating, 0) / n : 0;
+      sum.replaceChildren(el("strong", "rv-avg", n ? avg.toFixed(1).replace(".", ",") : "–"), el("span", "rv-stars", stars(Math.round(avg))), el("small", "", n ? n + " ulasan" : "Belum ada ulasan"));
+      list.replaceChildren(...rows.map(r => { const c = el("div", "detail-item"), t = el("div", "detail-item-top");
+        t.append(el("b", "", r.name || "Anonim"), el("span", "rv-stars", stars(r.rating)), el("small", "", fmt(r.created_at))); c.append(t);
+        if (r.message) c.append(el("p", "detail-item-notes", r.message)); return c; }));
+    }
+    const starBox = el("div", "rv-pick"); starBox.setAttribute("role", "radiogroup"); starBox.setAttribute("aria-label", "Beri rating");
+    const sb = [1, 2, 3, 4, 5].map(i => { const b = el("button", "", "★"); b.type = "button"; b.setAttribute("aria-label", i + " bintang");
+      b.addEventListener("click", () => { rating = i; paint(); }); starBox.append(b); return b; });
+    const paint = () => sb.forEach((b, i) => b.classList.toggle("on", i < rating));
+    const nm = el("input"); nm.placeholder = "Nama (opsional)"; nm.maxLength = 80; nm.autocomplete = "name";
+    const tx = el("textarea"); tx.placeholder = "Tulis ulasan (opsional)"; tx.rows = 3; tx.maxLength = 1500;
+    const hp = el("input", "hp"); hp.tabIndex = -1; hp.autocomplete = "off"; hp.setAttribute("aria-hidden", "true");
+    const btn = el("button", "btn primary", "Kirim Ulasan"); btn.type = "submit";
+    const out = el("p", "fb-msg"); out.hidden = true;
+    const say = (t, ok) => { out.textContent = t; out.className = "fb-msg " + (ok ? "ok" : "err"); out.hidden = false; };
+    form.append(el("h3", "", "Beri Rating"), starBox, nm, tx, hp, btn, out);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (hp.value) { say("Terima kasih!", true); return; }
+      if (!rating) { say("Pilih rating 1–5 bintang dulu.", false); return; }
+      let last = 0, done = {}; try { last = +localStorage.getItem("prad-rv") || 0; done = JSON.parse(localStorage.getItem("prad-rv-apps") || "{}"); } catch (err) {}
+      if (done[app.name]) { say("Anda sudah memberi ulasan untuk aplikasi ini.", false); return; }
+      if (Date.now() - last < 30000) { say("Mohon tunggu sebentar sebelum mengirim lagi.", false); return; }
+      btn.disabled = true;
+      const row = { app_name: app.name, rating, name: nm.value.trim() || null, message: tx.value.trim() || null };
+      try {
+        const r = await fetch(cfg.SUPABASE_URL + "/rest/v1/app_reviews", { method: "POST", headers: { ...H2, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) });
+        if (!r.ok) throw new Error(r.status);
+        try { localStorage.setItem("prad-rv", String(Date.now())); done[app.name] = 1; localStorage.setItem("prad-rv-apps", JSON.stringify(done)); } catch (err) {}
+        rows.unshift({ ...row, created_at: new Date().toISOString() }); draw();
+        rating = 0; paint(); nm.value = ""; tx.value = ""; say("Terima kasih! Ulasan Anda sudah tampil.", true);
+      } catch (err) { say("Gagal mengirim ulasan. Coba lagi beberapa saat lagi.", false); }
+      btn.disabled = false;
+    });
+    pane.append(sum, form, list); draw();
+    list.replaceChildren(el("p", "detail-empty", "Memuat…"));
+    fetch(cfg.SUPABASE_URL + "/rest/v1/app_reviews?select=name,rating,message,created_at&order=created_at.desc&limit=50&app_name=eq." + encodeURIComponent(app.name), { headers: H2 })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => { rows = Array.isArray(d) ? d : []; draw(); })
+      .catch(() => { list.replaceChildren(el("p", "detail-empty", "Ulasan belum dapat dimuat.")); });
+  }
+  // Mockup ponsel di hero: isi dengan aplikasi asli dari katalog
+  function renderPhone() {
+    const box = $("#phApps"); if (!box || !apps.length) return;
+    box.replaceChildren(...apps.slice(0, 3).map(a => { const r = el("div", "ph-card"), t = el("div");
+      t.append(el("b", "", a.name), el("small", "", a.category || "")); r.append(iconEl(a, "ph-ic"), t, el("em", "", a.status === "Coming Soon" ? "Segera" : "Unduh")); return r; }));
+  }
+
   function openDetail(app) {
     detailContent.replaceChildren();
     const back = el("button", "detail-back", "← Kembali ke Katalog"); back.type = "button"; back.addEventListener("click", closeDetail); detailContent.append(back);
@@ -95,7 +152,7 @@
     // Tab: Deskripsi (data apps), Panduan (tabel tutorials per app_name), Riwayat Pembaruan (tabel app_updates per app_name)
     const tabs = el("section", "detail-section ds-tabs"), tabBar = el("div", "detail-tabs"), panes = {};
     tabBar.setAttribute("role", "tablist");
-    [["desc", "Deskripsi"], ["guide", "Panduan"], ["hist", "Riwayat Pembaruan"]].forEach(([k, label], i) => {
+    [["desc", "Deskripsi"], ["guide", "Panduan"], ["hist", "Riwayat Pembaruan"], ["rev", "Ulasan"]].forEach(([k, label], i) => {
       const b = el("button", i ? "" : "active", label); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i ? "false" : "true");
       const p = el("div", "detail-pane"); p.hidden = !!i; panes[k] = p;
       b.addEventListener("click", () => {
@@ -104,7 +161,7 @@
       });
       tabBar.append(b);
     });
-    tabs.append(tabBar, panes.desc, panes.guide, panes.hist); detailContent.append(tabs);
+    tabs.append(tabBar, panes.desc, panes.guide, panes.hist, panes.rev); detailContent.append(tabs);
     const desc = app.long_description || app.description;
     if (desc) panes.desc.append(el("h3", "", "Tentang Aplikasi"), el("div", "detail-description", desc));
     if (Array.isArray(app.features) && app.features.length) {
@@ -132,6 +189,7 @@
       if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener"; } else { a.href = "#tutorial"; a.addEventListener("click", closeDetail); }
       c.append(a); return c;
     });
+    buildReviews(panes.rev, app);
     const specs = [
       ["Versi", app.version], ["Ukuran file", app.file_size], ["Persyaratan", app.requirements],
       ["Tanggal rilis", app.release_date ? new Date(app.release_date + "T00:00:00").toLocaleDateString("id-ID", {day:"numeric",month:"long",year:"numeric"}) : ""]
@@ -202,7 +260,7 @@
   if (cfg.SUPABASE_URL) {
     fetch(cfg.SUPABASE_URL + "/rest/v1/apps?select=*&order=created_at.desc", { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(d => { apps = Array.isArray(d) ? d : []; const st = $("#statApps"); if (st) st.textContent = apps.filter(a => a.status !== "Coming Soon").length; render(); renderUpdates(); })
+      .then(d => { apps = Array.isArray(d) ? d : []; const st = $("#statApps"); if (st) st.textContent = apps.filter(a => a.status !== "Coming Soon").length; render(); renderUpdates(); renderPhone(); })
       .catch(() => { grid.replaceChildren(el("p", "empty", "Katalog belum dapat dimuat. Coba muat ulang halaman.")); });
   } else render();
 
@@ -371,7 +429,7 @@
   const cmtList = $("#cmtList");
   function loadComments() {
     if (!cfg.SUPABASE_URL || !cmtList) return;
-    fetch(cfg.SUPABASE_URL + "/rest/v1/feedback?select=name,message,created_at&type=eq.comment&approved=eq.true&order=created_at.desc&limit=20", { headers: H })
+    fetch(cfg.SUPABASE_URL + "/rest/v1/feedback?select=name,message,created_at&type=eq.comment&order=created_at.desc&limit=20", { headers: H })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(d => {
         cmtList.replaceChildren();
@@ -382,7 +440,7 @@
           c.append(top, el("p", "", x.message)); cmtList.append(c);
         });
       })
-      .catch(() => { cmtList.replaceChildren(); });
+      .catch(() => { cmtList.replaceChildren(el("p", "fb-note", "Komentar belum dapat dimuat. Coba muat ulang halaman.")); });
   }
   function bindFeedback(form, type) {
     const out = form.querySelector(".fb-msg");
@@ -400,8 +458,8 @@
         const r = await fetch(cfg.SUPABASE_URL + "/rest/v1/feedback", { method: "POST", headers: { ...H, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ type, name: g("name") || null, contact: g("contact") || null, subject: g("subject") || null, message: g("message") }) });
         if (!r.ok) throw new Error(r.status);
         try { localStorage.setItem("prad-fb", String(Date.now())); } catch (err) {}
-        form.reset();
-        say2(type === "request" ? "Terima kasih! Request Anda sudah kami terima." : "Terima kasih! Komentar Anda akan tampil setelah disetujui admin.", true);
+        form.reset(); if (type === "comment") loadComments();
+        say2(type === "request" ? "Terima kasih! Request Anda sudah kami terima." : "Terima kasih! Komentar Anda sudah dikirim.", true);
       } catch (err) { say2("Gagal mengirim. Coba lagi beberapa saat lagi.", false); }
       btn.disabled = false;
     });
